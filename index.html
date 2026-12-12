@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141415"><meta name="description" content="林夏家的一个夏日午后。翻翻抽屉，拆一支冰棍，等一趟过江的列车。"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect rx='8' width='40' height='40' fill='%23f7e8bc'/%3E%3Cpath fill='%23246276' d='M4 20Q14 8 27 17L35 12V28L27 23Q14 32 4 20Z'/%3E%3Ccircle cx='11' cy='19' r='2' fill='%23fef0c9'/%3E%3C/svg%3E"><title>改天　⁄　过江线</title>
-<link rel="preload" href="./game.js?v=20261212i" as="script"><style>
+<link rel="preload" href="./game.js?v=20261212w3" as="script"><style>
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{background:#100f11;color:#fff6df;height:100vh;height:100dvh;display:grid;place-content:center;overflow:hidden;font-family:"PingFang SC","Hiragino Sans GB","Microsoft Yahei",sans-serif}
 main{position:relative;width:min(100vw,200vh);height:min(50vw,100vh);width:min(100vw,200dvh);height:min(50vw,100dvh);aspect-ratio:2;isolation:isolate;touch-action:none;container-type:size;overflow:hidden}
@@ -265,6 +265,102 @@ main #pause section div{margin-top:1.4cqw}
  #pause .mixStrip input,#game #pause .mixStrip button{height:min(32px,7cqw)}
 }
 
+#game #tide{position:absolute;inset:0;pointer-events:auto;z-index:65;touch-action:none;color:#fff7e0;outline:none;isolation:isolate}
+#tide #scene{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity .27s}
+#scene:active{cursor:grabbing}
+#tide.loading #scene,#tide.loading .seaFoot{opacity:0;pointer-events:none}
+.seaWait{display:none;position:absolute;inset:0;place-items:center;font:500 max(15px,1.65cqw)/1.5 var(--song);letter-spacing:.26em;background:linear-gradient(115deg,#0b181950,#003452bb);text-shadow:0 2px 8px black}
+#tide.loading .seaWait{display:grid;animation:wake 1s both}
+@keyframes wake{from{opacity:0}to{opacity:1}}
+#tide svg{width:max(19px,1.8cqw);height:max(19px,1.8cqw);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke:currentColor;fill:none}
+#tide button,#tide a{letter-spacing:.15em;display:inline-flex;align-items:center;gap:.51em;justify-content:center;font:500 max(13px,1.16cqw)/1.6 "PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;min-height:37px;padding:.33em .58em;text-decoration:none;color:inherit;filter:drop-shadow(0 1px 3px #05151c);transition:opacity .23s,color .23s}
+#tide button:hover,#tide a:hover{color:#ffdc98}
+#toRoom{position:absolute;left:1.95%;top:2.48%;opacity:.89}
+#tide .seaFoot{position:absolute;bottom:0;width:100%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;padding:4.2% 2.2% 1.65%;background:linear-gradient(transparent,#01152383);transition:opacity .66s}
+#tide .seaFoot button{pointer-events:auto;min-width:42px}
+#seaHelp{font:500 max(13px,1.22cqw)/1.6 "PingFang SC","Microsoft YaHei",sans-serif;position:absolute;width:68%;left:16%;text-shadow:0 1px 4px #000;text-align:center;letter-spacing:.14em;transition:opacity .58s,transform .58s}
+#tide.hush #seaHelp{opacity:0;transform:translateY(6px)}
+#tide.hush .seaFoot{opacity:.62}
+#tide.hush .seaFoot:hover{opacity:1}
+#expose svg{width:max(24px,2.24cqw);height:max(24px,2.24cqw)}
+#tide.resonance #expose{filter:drop-shadow(0 0 5px #fffac7) drop-shadow(0 2px 4px #00394b);color:#ffecbc}
+#drift svg{stroke-width:2.9}
+#paperFlash{pointer-events:none;position:absolute;inset:0;background:#f5fffb;opacity:0}
+#tide #latest{position:absolute;bottom:13.5%;right:3%;padding:.34cqw .34cqw .9cqw;background:#fff5e2;transform:rotate(6deg);box-shadow:0 .3cqw 1cqw #04102588;animation:instax .48s both;min-height:0}
+#tide #latest img{width:max(7.5cqw,43px);display:block}
+@keyframes instax{from{transform:translateY(50%) rotate(-9deg);opacity:0}}
+#seaProof{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#041523c9;gap:1.65cqw;animation:wake .38s both}
+#seaProof figure{display:block;padding:1cqw;background:#fff6e4;color:#362f26;box-shadow:0 1.5cqw 4cqw #01121ab0;transform:rotate(-1.3deg)}
+#seaProof figure img{display:block;width:57cqw;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+#seaProof figcaption{display:flex;justify-content:space-between;font:500 1.73cqw/1 var(--song);padding:.9em .3em .3em .38em;letter-spacing:.31em;align-items:center}
+#seaProof figcaption span{font-size:1.06cqw;letter-spacing:.2em}
+#seaProof>div{display:flex;gap:3cqw}
+#tide #keep{color:#ffdc97}
+@media(max-width:680px){#seaHelp{font-size:min(2.61cqw,12px);letter-spacing:.025em}#expose span{display:none}#tide .seaFoot{padding-bottom:.5%}#tide #toRoom{font-size:11px;top:.7%}#tide #latest{bottom:20%}#seaProof figure img{width:51cqw}}
+
+/* A shallow pool of reflected light above the photographs. */
+#game #whaleDoor{
+ position:absolute;z-index:2;pointer-events:auto;touch-action:manipulation;
+ transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;
+ gap:.34em;min-width:64px;min-height:32px;padding:.38em .57em;
+ font:600 19px/1.2 var(--song);font-size:clamp(14px,1.38cqw,32px);
+ color:#fff6ce;letter-spacing:.14em;white-space:nowrap;
+ text-shadow:0 1px .22em #30190d,0 0 .53em #47250b,0 0 .8em #ffda83;
+ animation:show .45s both
+}
+#whaleDoor::before{
+ content:"";pointer-events:none;position:absolute;inset:-16% -10%;z-index:-1;
+ background:radial-gradient(ellipse,#14272980,transparent 71%)
+}
+#whaleDoor svg{width:1.8em;color:#ceffff;overflow:visible;filter:drop-shadow(0 0 .25em #75e6fbab) drop-shadow(0 1px .1em #24262b)}
+#whaleDoor .seaHalo{transform-origin:28px 34px;animation:risingTide 2.55s ease-out infinite}
+#game #whaleDoor:hover,#game #whaleDoor:focus-visible{color:white;text-shadow:0 0 .4em #a2f9ff,0 1px 5px #1e201b}
+@keyframes risingTide{0%{transform:scale(.59);opacity:0}19%{opacity:1}95%,100%{transform:scale(1.34);opacity:0}}
+#game.whaleAway nav{display:flex;z-index:80;color:#fff7df}
+#game.whaleAway #pauseBtn,#game.whaleAway #undo,#game.whaleAway #locate,#game.whaleAway #guide,#game.whaleAway #hint,#game.whaleAway #shade,#game.whaleAway #sub,#game.whaleAway #tape{display:none}
+#game.whaleAway #stage{pointer-events:none}
+#game #whalePin{
+ position:absolute;pointer-events:none;transform:translate(-50%,-50%) rotate(7deg);
+ background:#fff0c9;padding:.14cqw .14cqw .39cqw;box-shadow:0 .12cqw .28cqw #371b1099
+}
+#whalePin img,#whalePrint img,#whaleProof img{display:block;width:100%;height:auto}
+#whalePin img{opacity:.87}
+#whalePin.fresh{animation:whaleReturn 1.05s cubic-bezier(.19,.69,.21,1) both}
+@keyframes whaleReturn{0%{transform:translate(80%,150%) rotate(-10deg) scale(3);opacity:0}50%{opacity:1}100%{transform:translate(-50%,-50%) rotate(7deg)}}
+#game #whaleAgain{color:#baf4ed;border-color:#a2e9e495}
+#game #whaleAgain::after{content:'↗';font-size:.82em}
+#game #whaleAgain:hover{color:white}
+#whalePrint,#whaleProof figure{
+ position:absolute;background:linear-gradient(126deg,#fffcf0,#f7eacd 83%,#e3d4b6);
+ box-shadow:0 .13cqw #c5b595,.38cqw .82cqw 1.5cqw #1a0d0b69;letter-spacing:.15em;
+ font:500 1.28cqw/1.44 'Kaiti SC','STKaiti',var(--song);color:#253640;
+ text-align:left;pointer-events:auto
+}
+#whalePrint{
+ top:32%;right:3.55%;width:15.4%;transform:rotate(6deg);transition:transform .35s;
+ padding:.64cqw .64cqw .23cqw;animation:show .44s both
+}
+#whalePrint:after,#whalePin:after{
+ content:'';position:absolute;width:36%;height:11%;top:-5%;left:30%;
+ transform:rotate(-8deg);background:#e1cc91bc;
+ clip-path:polygon(2% 0,100% 0,98% 34%,100% 63%,98% 100%,0 100%,2% 72%,0 37%)
+}
+#whalePrint span,#whaleProof figcaption{display:flex;justify-content:space-between;align-items:baseline;padding:.32em .26em .1em}
+#whalePrint small,#whaleProof small{color:#80674a;letter-spacing:.05em;font:400 .71em 'Courier New',monospace}
+#whalePrint:hover,#whalePrint:focus-visible{transform:translateY(-.5cqw) rotate(2deg) scale(1.045)}
+#whaleProof{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;cursor:pointer}
+#whaleProof figure{
+ width:auto;padding:1.07cqw 1.07cqw .33cqw;top:45.6%;left:50%;
+ transform:translate(-50%,-50%) rotate(-1.25deg);font-size:1.69cqw;
+ animation:show .38s both
+}
+#whaleProof img{width:auto;height:33.4cqw;max-width:76cqw;object-fit:contain}
+#whaleProof button{
+ position:absolute;bottom:4.3%;font-size:1.48cqw;letter-spacing:.08em;
+ padding:.38em .9em;border-bottom:1px solid #fff0cfa6
+}
+@media(max-width:900px){#game #whaleDoor{font-size:clamp(11px,1.9cqw,17px)}#whalePrint{font-size:1.7cqw}#whaleProof button{font-size:2cqw}}
+@media(prefers-reduced-motion:reduce){#game #whaleDoor,#game #whaleDoor .seaHalo,#whalePrint,#whalePin.fresh,#whaleProof figure{animation:none}}
 </style>
 <body><main id="game"><canvas width="1600" height="800" id="stage" aria-label="林夏的家。点击房间移动，拖动物件可以摆放，点击手机查看消息。也可用方向键移动，空格互动。"></canvas>
 <div id="introLoad"><span>过江线</span><i></i></div><div id="shade"></div>
@@ -289,8 +385,22 @@ main #pause section div{margin-top:1.4cqw}
 <button id="undo" hidden title="撤回上一次移动　Z">↶　撤回摆放</button><div id="inspect" hidden><div id="artifact"></div><button id="closeThing">×　放回去</button></div>
 <nav><button id="sound" aria-expanded="false" aria-controls="audioPanel" title="声音" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2Z"/><path id="wave" d="M15 8h2v8h-2zM19 5h2v14h-2z"/></svg></button><aside class="mixStrip" id="audioPanel" aria-label="游戏音量" hidden><button type="button">静音</button><input aria-label="音量" type="range" min="0" max="100" step="1" value="65"><output>65%</output></aside>
 <button id="zoom" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M2 2h8v2H4v6H2zm20 0h-8v2h6v6h2zM2 22h8v-2H4v-6H2zm20 0h-8v-2h6v-6h2z"/></svg></button><button id="pauseBtn" title="暂停  P" aria-label="暂停" hidden><svg viewBox="0 0 24 24"><path d="M5 3h5v18H5ZM14 3h5v18h-5Z"/></svg></button></nav>
-<div id="pause" hidden><section><h2>过江线</h2><button id="resume">继续</button><button id="restart">回到片头</button><aside class="mixStrip" id="pauseVolume" aria-label="游戏音量"><button type="button">静音</button><input aria-label="音量" type="range" min="0" max="100" step="1" value="65"><output>65%</output></aside><div>点物件查看，按住拖到亮起的空位。<br>轻拨灯罩，推开藤椅，点把手开冰箱。<br>按 Z 撤回摆放，A / D 走动。<br>H 显示物件，Tab 选取，回车查看，Esc 返回。<br>点手机打开「遇见」，回复陈屿就能接听。<br>按住空格洗盘子，再用 ← 和 → 移动盘子。<br>F 全屏　　M 静音　　P 暂停</div></section></div>
-<p id="loadHelp" hidden></p><button id="sleep" hidden>即将回到片头，轻触继续</button></main><p id="rotate">横过来玩，能看清更多细节。</p>
+<div id="pause" hidden><section><h2>过江线</h2><button id="resume">继续</button><button id="restart">回到片头</button><aside class="mixStrip" id="pauseVolume" aria-label="游戏音量"><button type="button">静音</button><input aria-label="音量" type="range" min="0" max="100" step="1" value="65"><output>65%</output></aside><div>点照片墙上方的「鲸过」，左右拖动，按 C 拍照。<br>点物件查看，按住拖到亮起的空位。<br>轻拨灯罩，推开藤椅，点把手开冰箱。<br>按 Z 撤回摆放，A / D 走动。<br>H 显示物件，Tab 选取，回车查看，Esc 返回。<br>点手机打开「遇见」，回复陈屿就能接听。<br>按住空格洗盘子，再用 ← 和 → 移动盘子。<br>F 全屏　　M 静音　　P 暂停</div></section></div>
+<p id="loadHelp" hidden></p><button id="sleep" hidden>即将回到片头，轻触继续</button><section id="tide" hidden aria-label="鲸过">
+<canvas id="scene" aria-label="向左拖动鲸向前，向右拖动退回，轻触停住或继续"></canvas>
+<div class="seaWait">听见水声了吗</div>
+<button id="toRoom" title="回到房间  Esc"><svg viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M6 12h15"/></svg>回房间</button>
+<div class="seaFoot">
+<button id="drift" aria-label="暂停" title="暂停或继续  空格"><svg viewBox="0 0 24 24"><path id="driftIcon" d="M8 5v14m8-14v14"/></svg></button>
+<p id="seaHelp">左右拖动控制鲸，轻触停住</p>
+<button id="expose" aria-label="拍照" title="拍照  C"><svg viewBox="0 0 32 32"><path d="M4 9h6l2-3.5h8L22 9h6q2 0 2 2v13q0 2-2 2H4q-2 0-2-2V11q0-2 2-2Z"/><circle cx="16" cy="17" r="6"/><path d="M25 12.5h.5"/></svg><span>拍照</span></button>
+</div>
+<div id="paperFlash"></div>
+<button id="latest" hidden title="查看照片"><img alt="刚刚拍下的照片"></button>
+<div id="seaProof" hidden><figure><img alt="鲸过，林夏的照片"><figcaption>鲸过　 <span>过江线　·　八月</span></figcaption></figure>
+<div><button id="discard">重拍</button><a id="download" download="过江线-鲸过.jpg">保存照片</a><button id="keep">带回房间</button></div></div>
+</section>
+</main><p id="rotate">横过来玩，能看清更多细节。</p>
 <script>;(function (w, d) {
   'use strict';
   // Deliberately ES5 and separate from game.js. A parse error there must
@@ -375,4 +485,4 @@ main #pause section div{margin-top:1.4cqw}
 })(window, document);
 </script>
 <img hidden id="bg-front" fetchpriority="high" src="front.webp" alt=""><img hidden id="bg-empty"  src="empty.webp" alt=""><img hidden id="bg-clear"  src="clear.webp" alt=""><img hidden id="bg-sprites"  src="sprites.webp" alt=""><img hidden id="bg-actress"  src="actress.webp" alt=""><img hidden id="bg-kitchen"  src="kitchen.webp" alt=""><img hidden id="bg-river"  src="river.webp" alt=""><img hidden id="bg-cards"  src="cards.webp" alt=""><img hidden id="bg-life"  src="life.webp" alt=""><img hidden id="bg-people"  src="people.webp" alt=""><img hidden id="bg-pantry"  src="pantry.webp" alt="">
-<script src="./game.js?v=20261212i"></script></body></html>
+<script src="./game.js?v=20261212w3"></script></body></html>
