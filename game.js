@@ -1054,14 +1054,40 @@ function fineGirl(){
  const shift=free*(pulse(time-3.7,.76,4.6,1)-pulse(time-14.6,.92,5.63,.93)+.64*forward)
  const turn=.69*pivot+(1-pivot)*look*(.855-(facing*(345-player)>0?.32*catHere:0))+(1-pivot)*(.26*lower+.3*tuck)
  const glance=watch*.97+lower+forward*.56+.2*look+.32*catHere
- const shoulderLift=.62*breath+3.2*high+.44*wonder
+ // Work in eye-relative coordinates. The eyes arrive before the shoulders.
+ const refrigerator=phase==='intro'&&chilly()&&abs(player-914)<23
+ let lookAt=byId(hoverItem||selectItem||target)
+ if(refrigerator){
+   if(crisperOpen)lookAt=byId('crisper')
+   else if(!lookAt||!isCold(lookAt.id))lookAt=byId(doors.cold.target?'leftovers':'pops')
+ }
+ if(moving?.held)lookAt={x:moving.x,y:moving.base-moving.a.h*.5}
+ if(fromRoom&&!refrigerator)lookAt={x:signal.x,y:signal.y}
+ let sight=.036+.057*sin(.89*t)+glance*.69+.12*b
+ if(lookAt&&(lookAt.x-player)*facing>0){
+   let dx=max(54,abs(lookAt.x-player)-13)
+   sight=cap(Math.atan2(lookAt.y-504,dx),-.78,.89)
+ }
+ if(push)sight=.37
+ if(pat)sight=.28
+ const neckAim=cap(sight*.37,-.225,.35)
+ function catchUp(key,dest,rate){
+   const last=fineGirl[key]
+   const y=Number.isFinite(last)&&elapsed>=0&&elapsed<.21?mix(last,dest,1-Math.exp(-elapsed*rate)):dest
+   fineGirl[key]=Number.isFinite(y)?y:0
+   return fineGirl[key]
+ }
+ const gazeAt=catchUp('eyes',sight,19)
+ const orient=catchUp('follow',neckAim,6.6)
+ const soft=catchUp('settle',refrigerator?.96:0,4.6)*(1-b)
+ const shoulderLift=.8*breath+2.2*high+.27*wonder-.64*soft
  const bounce=-2.45*cos(2*q-.4)*b
  const hipX=-.75+1.24*b*sin(2*q)+4.5*shift-5.8*low+1.6*reachOut-4.84*crouch-7.5*push
  const hipY=-107+1.9*pivot+bounce+.36*breath+1.03*abs(shift)+low*8.8-3.9*high+45*crouch+7.6*push
- const torsoTilt=.039*b+.012*air+.029*forward-.024*look-.024*shift+.03*tuck+.054*lower+.068*w-.076*wonder+.086*reachOut+.352*low-.05*high+.49*crouch+push*(.217+.023*b*sin(2*q))
- const headX=2.5+1.4*b+1.8*turn
- const headY=-72.6-.62*shoulderLift-1.4*push-.88*glance+.83*wonder
- const headTilt=-.03+.013*sin(1.26*t)+.209*glance-.052*look+.068*tuck-.014*b*cos(q*2)+w*cap(Math.atan2(handY+190,Math.max(47,handX))*.56,-.42,.53)-torsoTilt*.35-.14*crouch-.23*push-.045*high
+ const torsoTilt=.017+.036*soft+.041*b+.014*air+.029*forward-.024*look-.024*shift+.03*tuck+.054*lower+.068*w-.076*wonder+.086*reachOut+.352*low-.05*high+.49*crouch+push*(.217+.023*b*sin(2*q))
+ const headX=3.36+1.13*b+.88*turn+.95*soft+2.3*orient
+ const headY=-72.4-.58*shoulderLift-1.3*push-.78*glance+.52*wonder+.16*air
+ const headTilt=-.011+.019*sin(1.26*t)+.045*glance-.038*look+.034*tuck-.024*b*cos(q*2-.37)+orient-.57*torsoTilt-.14*crouch-.08*push-.012*high
  const armSwing=sin(q-.12)*b*(1-.35*push)
  const sun=.36+.25*sin(player*.023)+.17*cos(.073*player+sin(t*.55))
  S();tr(player,661);scale(facing,1);c.lineCap='round';c.lineJoin='round'
@@ -1340,18 +1366,18 @@ function fineGirl(){
  S();tr(13,-43);rot(.13);p('#aa432c','M-3.25 .16Q-1 -2.76 1 0L3.24 -1.69L3.37 1.54L1 .58Q-1.43 2.88 -3.25 .16');e('#ffe0a5',-2,-.16,.38);R()
  // The line from the collar to the base of the ear stays rooted at the nape.
  // Pitch around the upper neck, not the chin. The far locks are behind it.
- const desired=cap(headTilt*.68+.031*push-.011+.016*b*sin(q+.4),-.288,.328)
+ const desired=cap(headTilt+.018*push+.012*b*sin(q+.4),-.33,.34)
  // An actor entering the frame has no previous angle to interpolate from.
  const targetPitch=Number.isFinite(desired)?desired:0
  const continuing=Number.isFinite(fineGirl.pitch)&&elapsed>0&&elapsed<=.17
  const pitch=continuing?mix(fineGirl.pitch,targetPitch,1-Math.exp(-elapsed*15)):targetPitch
  fineGirl.pitch=pitch
- const scaleHead=.0808, ang=pitch-.21
- const slide=1.1*sin(pitch)+.41*b
+ const scaleHead=.0795, ang=pitch-.165
+ const slide=.6*sin(pitch)+.23*b
  const nx=headX-2+slide,ny=headY-6.55+.6*abs(pitch)
- const neckTop=7.53+slide
+ const neckTop=8.07+slide+.34*soft
  shape(hor(-6,9,'#d3815b','#ffb785','#ffdb9f'),
-   'M-4 -84L'+neckTop+' -84Q5.5 -75 9 -68Q10 -66 11.8 -64.4C9 -61 0 -60 -9 -65Q-3.5 -69 -4 -91Z','#884839',.63)
+   'M-4 -84L'+neckTop+' -84Q6.7 -74 9.9 -68Q10 -66 11.8 -64.4C9 -61 0 -60 -9 -65Q-3.5 -69 -4 -84Z','#884839',.63)
  p(ver(-84,-67,'#c16e4c','#e6966a','#f2ad7700'),'M-4 -83L7 -84L6.8 -76Q-.5 -72 -1 -67L-6 -67Z')
  l('#fae4a4',.89,'M6.4 -73Q7.1 -68 10.3 -65.5')
  shape('#2c4262','M-9.15 -67.9Q4 -61.4 10.55 -66L12.44 -62.6Q5.24 -57 -11.62 -64.6Z','#26354d',.7)
@@ -1364,7 +1390,7 @@ function fineGirl(){
  const art=$('bg-actress'),wind=(1.22*air+1.1*sin(t*3.14)+b*(2.1*sin(q-.42)+2.6))
  const drift=wind*4.3, brush=tuck*ease((hairTime-.36)/.48)
  // A handful of loose strands take a fraction longer to settle than her step.
- l('#382127',5.5,'M370 138Q210 214 125 361Q91 429 '+(136-drift)+' 513M246 414Q193 491 '+(233-drift)+' 581')
+ l('#5b3c3372',4.2,'M370 138Q210 214 135 361Q114 429 '+(157-drift)+' 506M246 414Q193 491 '+(233-drift)+' 581')
  l('#ffcc7da8',6.7,'M290 185Q168 251 '+(109-drift)+' 369M210 343Q113 442 '+(202-drift)+' 556')
  S()
  clip('M16 0H780V672H467Q476 585 505 541Q482 528 457 501Q423 494 398 478L394 542L441 544L419 567L393 561L432 590L388 581L373 613L323 601L300 605L280 631L14 649Z')
@@ -1372,18 +1398,29 @@ function fineGirl(){
  c.drawImage(art,0,0,799,664,0,0,799,664)
  R()
  // Keep the eyelid, catchlight and corner of the mouth legible at stage size.
- const close=cl(blink*1.25+tuck*.06+pat*.07),peek=8*turn-3*look,dy=glance*5-4*wonder
- if(close>.11){
-   p(ver(335,389,'#e39868','#ffb077','#ffbb84'),'M557 334Q597 337 642 351L632 391L559 355Z')
-   l('#4c2525',9,'M565 345Q587 '+(350+32*close)+' 626 '+(364+close*12))
- }else{
-   p('#ffead3','M578 351Q617 351 630 374Q606 374 578 351')
-   e('#45212a',615-peek,365+dy,11,13.5,-.41)
-   e('#fff6d5',619-peek,361+dy,4.7,4.2)
-   l('#402025',9.6,'M565 341Q611 352 630 365')
-   l('#57342c',5.4,'M570 343L587 353M661 397L670 405')
+ const close=cl(blink*1.19+tuck*.045+pat*.045)
+ // Only the nearer eye is visible in true profile. Repaint the narrow
+ // bridge and use one clipped iris, never a second pair of pupils.
+ p(hor(655,682,'#f3ab73','#ffa977','#fbc083'),'M658 381Q664 372 679 376L675 404L668 418L661 405Z')
+ p('#54332b','M682 364Q683 396 674 413L669 420L665 408Q674 405 674 380Z')
+ p(ver(335,392,'#f7ab72','#f8ac76','#fbb884'),'M550 339Q607 330 643 354L640 389Q607 401 560 360Z')
+ S();tr(601,362);rot(.222)
+ const offset=cap((gazeAt-orient)*7,-3.25,4.27)
+ const lift=(1-close)*(1-abs(offset)*.034)
+ const upper=8-26*lift
+ const eye='M-30 -2 Q-4 '+(upper-3)+' 28 '+(5-8*lift)+' Q12 '+(5+21*lift)+' -30 -2Z'
+ if(lift>.08){
+   p('#f9d7b5',eye)
+   S();clip(eye)
+   e('#4e3027',9.8,offset+.72,13.8,16.4)
+   e('#2f2021',11.3,offset-.7,9,11.5)
+   e('#fff6d8',14.7,offset-3.4,3.45,3.4)
+   R()
  }
- l('#5f3934',7.4,'M553 308Q608 300 648 337')
+ l('#4c2d27',6.6,'M-34 -5Q-7 '+(upper-4)+' 27 '+(5-8*lift))
+ l('#7b3c33',3.4,'M-30 -4L-37 -9')
+ R()
+ l('#6d4131',5.5,'M560 309Q602 305 639 333')
  l('#9f4938',6.9,'M598 '+(480-5*pat-3*look)+'Q619 488 641 496')
  l('#ffcf9a',4,'M614 513L625 516')
  e('#a3614754',570,391,4.4)
