@@ -1738,6 +1738,10 @@ function feet() {
   src.stop(now + 0.12);
 }
 ;
+const actorScale = 1.5, actorFloor = 701, seatScale = 0.94, seatFloor = 689;
+const seatHalf = 50 * seatScale, seatTop = seatFloor - 176 * seatScale;
+const pushGap = seatHalf + 55 * actorScale, fridgeStand = 974 - 55 * actorScale;
+const catStand = 345 + 57 * actorScale;
 function fineGirl() {
   const bodyLine = "#47323a", seam = "#27384a", ink2 = "#2d2630";
   const shape = (fill, path, color = bodyLine, w2 = 0.85) => {
@@ -1761,21 +1765,22 @@ function fineGirl() {
   const q = stride, b = cl(walk) * (1 - 0.81 * pivot) * (1 - feetDown), a = t - pet, air = sin(t * 1.11) + 0.52 * sin(2.56 * t + 0.91), breath = 0.77 * sin(1.82 * t) - 0.23 * cos(3.64 * t);
   const signal2 = typeof roomGesture === "function" ? roomGesture() : null;
   const fromRoom = signal2 && Number.isFinite(signal2.x) && Number.isFinite(signal2.y) && Number.isFinite(signal2.weight);
-  const pat = pet >= 0 && facing === -1 && abs(player - 412) < 17 ? pulse(a, 0.34, 0.49, 0.44) : 0;
+  const pat = pet >= 0 && facing === -1 && abs(player - catStand) < 17 ? pulse(a, 0.34, 0.49, 0.44) : 0;
   const pc = stereo > t && facing === 1 ? pulse(3 - stereo + t, 0.28, 0.34, 0.34) : 0;
   const call = pick && facing === 1 && player > 1180 ? ease((t - clockIn) / 0.44) : 0;
-  const w = fromRoom ? cl(signal2.weight) : max(pat, pc, call) * (1 - b);
+  let w = fromRoom ? cl(signal2.weight) : max(pat, pc, call) * (1 - b);
   const push = fromRoom && signal2.push ? w : 0;
-  const handX = fromRoom ? (signal2.x - player) * facing : pat ? 68 + 4.6 * sin(13.6 * a) : call ? 72 : 61;
-  const handY = fromRoom ? signal2.y - 701 : pat ? -206 + 1.9 * cos(a * 14) : call ? -181 : -207;
+  const handX = (fromRoom ? (signal2.x - player) * facing : pat ? player - 345 + 4.6 * sin(13.6 * a) : call ? movable("phone").x - player : 735 - player) / actorScale;
+  const handY = ((fromRoom ? signal2.y : pat ? 490 + 1.9 * cos(a * 14) : call ? movable("phone").base - 22 : 493) - actorFloor) / actorScale;
   const up = ease((-handY - 205) / 83), down = ease((handY + 152) / 88);
   const outwards = ease((handX - 49) / 48), squat = ease((handY + 92) / 85);
   const endTilt = 0.068 + 0.086 * outwards + 0.352 * down - 0.05 * up + 0.49 * squat;
   const goalX = handX + 0.75 + 5.8 * down - 1.6 * outwards + 4.84 * squat;
-  const goalY = handY + 107 - 8.8 * down + 3.9 * up - 45 * squat;
+  const goalY = handY + 111 - 8.8 * down + 3.9 * up - 45 * squat;
   const ax = goalX * cos(endTilt) + goalY * sin(endTilt);
   const ay = -goalX * sin(endTilt) + goalY * cos(endTilt) + 55 + 4.9 * up;
   const distance = len(ax, ay);
+  if (signal2 == null ? void 0 : signal2.carry) w *= ease((87 - distance) / 13) * ease((distance - 28) / 10) * ease((ax - 11) / 12) * ease((handX - 10) / 13);
   const observe = fromRoom && !signal2.push && (distance > 88 || distance < 28 || ax < 11 || handX < 9);
   const wonder = observe ? w : 0;
   const high = up * w, low = down * w * (observe ? 0.24 : 1);
@@ -1804,7 +1809,7 @@ function fineGirl() {
   const shift = free * (pulse(time - 3.7, 0.76, 4.6, 1) - pulse(time - 14.6, 0.92, 5.63, 0.93) + 0.64 * forward);
   const turn2 = 0.69 * pivot + (1 - pivot) * look * (0.855 - (facing * (345 - player) > 0 ? 0.32 * catHere : 0)) + (1 - pivot) * (0.26 * lower + 0.3 * tuck);
   const glance = watch * 0.97 + lower + forward * 0.56 + 0.2 * look + 0.32 * catHere;
-  const refrigerator = phase === "intro" && chilly() && abs(player - 914) < 23;
+  const refrigerator = phase === "intro" && chilly() && abs(player - fridgeStand) < 23;
   let lookAt = byId(hoverItem || selectItem || target);
   if (refrigerator) {
     if (crisperOpen) lookAt = byId("crisper");
@@ -1814,11 +1819,11 @@ function fineGirl() {
   if (fromRoom && !refrigerator) lookAt = { x: signal2.x, y: signal2.y };
   let sight = 0.036 + 0.057 * sin(0.89 * t) + glance * 0.69 + 0.12 * b;
   if (lookAt && (lookAt.x - player) * facing > 0) {
-    let dx = max(54, abs(lookAt.x - player) - 13);
-    sight = cap(Math.atan2(lookAt.y - 504, dx), -0.78, 0.89);
+    let dx = max(45 * actorScale, abs(lookAt.x - player) - 13 * actorScale);
+    sight = cap(Math.atan2(lookAt.y - (actorFloor - 200 * actorScale), dx), -0.78, 0.89);
   }
-  if (push) sight = 0.37;
-  if (pat) sight = 0.28;
+  if (push) sight = 0.74;
+  if (pat) sight = 0.72;
   const neckAim = cap(sight * 0.37, -0.225, 0.35);
   function catchUp(key, dest, rate) {
     const last = fineGirl[key];
@@ -1829,19 +1834,24 @@ function fineGirl() {
   const gazeAt = catchUp("eyes", sight, 19);
   const orient = catchUp("follow", neckAim, 6.6);
   const soft2 = catchUp("settle", refrigerator ? 0.96 : 0, 4.6) * (1 - b);
-  const shoulderLift = 0.8 * breath + 2.2 * high + 0.27 * wonder - 0.64 * soft2;
-  const bounce = -2.45 * cos(2 * q - 0.4) * b;
-  const hipX = -0.75 + 1.24 * b * sin(2 * q) + 4.5 * shift - 5.8 * low + 1.6 * reachOut - 4.84 * crouch - 7.5 * push;
-  const hipY = -107 + 1.9 * pivot + bounce + 0.36 * breath + 1.03 * abs(shift) + low * 8.8 - 3.9 * high + 45 * crouch + 7.6 * push;
-  const torsoTilt = 0.017 + 0.036 * soft2 + 0.041 * b + 0.014 * air + 0.029 * forward - 0.024 * look - 0.024 * shift + 0.03 * tuck + 0.054 * lower + 0.068 * w - 0.076 * wonder + 0.086 * reachOut + 0.352 * low - 0.05 * high + 0.49 * crouch + push * (0.217 + 0.023 * b * sin(2 * q));
-  const headX = 3.36 + 1.13 * b + 0.88 * turn2 + 0.95 * soft2 + 2.3 * orient;
-  const headY = -72.4 - 0.58 * shoulderLift - 1.3 * push - 0.78 * glance + 0.52 * wonder + 0.16 * air;
-  const headTilt = -0.011 + 0.019 * sin(1.26 * t) + 0.045 * glance - 0.038 * look + 0.034 * tuck - 0.024 * b * cos(q * 2 - 0.37) + orient - 0.57 * torsoTilt - 0.14 * crouch - 0.08 * push - 0.012 * high;
-  const armSwing = sin(q - 0.12) * b * (1 - 0.35 * push);
+  const easy = (1 - b) * (1 - w) * (1 - pivot);
+  const restBias = easy * (-0.78 + 0.19 * sin(t * 1.17) + 0.18 * breath) + 0.84 * shift;
+  const swingPhase = q - 0.14, armSwing = sin(swingPhase) * b * (1 - 0.6 * push);
+  const roll = (sin(q + 0.21) * b * (1 - push) + 0.35 * restBias) * (1 - w);
+  const coast = catchUp("inertia", b, 7.3) * (1 - w);
+  const brake = coast - b * (1 - w);
+  const shoulderLift = 0.9 * breath + 2.2 * high + 0.27 * wonder - 0.64 * soft2 + 0.67 * roll;
+  const bounce = (-2.82 * cos(2 * q - 0.27) + 0.56 * sin(q - 0.19)) * b;
+  const hipX = -0.75 + 1.67 * b * sin(2 * q - 0.27) + 4.55 * restBias - 5.8 * low + 1.6 * reachOut - 4.84 * crouch - 7.5 * push;
+  const hipY = -111 + 2.05 * pivot + bounce + 0.27 * breath + 1.43 * abs(restBias) + low * 8.8 - 3.9 * high + 45 * crouch + 7.6 * push + 1.54 * brake;
+  const torsoTilt = 0.012 + 0.034 * soft2 + 0.057 * b + 0.013 * air + 0.035 * forward - 0.023 * look - 0.037 * restBias + 0.039 * tuck + 0.068 * lower + 0.068 * w - 0.076 * wonder + 0.086 * reachOut + 0.352 * low - 0.05 * high + 0.49 * crouch + push * (0.217 + 0.023 * b * sin(2 * q)) + 0.023 * b * sin(2 * q - 0.86) * (1 - w) + 0.056 * brake;
+  const headX = 3.09 + 1.05 * b + 0.88 * turn2 + 0.95 * soft2 + 2.3 * orient + 0.44 * roll;
+  const headY = -72 - 0.58 * shoulderLift - 1.3 * push - 0.78 * glance + 0.52 * wonder + 0.16 * air + 0.62 * b * sin(2 * q + 0.81);
+  const headTilt = -8e-3 + 0.018 * sin(1.26 * t) + 0.045 * glance - 0.038 * look + 0.034 * tuck - 0.026 * b * cos(q * 2 - 0.37) + orient - 0.58 * torsoTilt - 0.14 * crouch - 0.08 * push - 0.012 * high;
   const sun = 0.36 + 0.25 * sin(player * 0.023) + 0.17 * cos(0.073 * player + sin(t * 0.55));
   S();
   tr(player, 661);
-  scale(facing, 1);
+  scale(facing * actorScale, actorScale);
   c.lineCap = "round";
   c.lineJoin = "round";
   e("#4020294b", -4, -0.3, 32 + 20 * b, 3.56);
@@ -1861,6 +1871,7 @@ function fineGirl() {
     S();
     tr(x, y);
     rot(bend);
+    scale(0.925, 1);
     shape(hor(-5, 5, far ? "#967870" : "#d9ac8b", far ? "#b99980" : "#fbe6be", far ? "#d1b196" : "#fff9dc"), "M-4.6 -15H4.5L5 .5L-5 1Z", "#68444a", 0.7);
     l("#a78270", 0.72, "M-4.6 -6L4.8 -6");
     shape(hor(-7, 12, far ? "#732834" : "#ad332c", far ? "#a24136" : "#e95538", far ? "#7d3436" : "#c33a2a"), "M-6 -4Q-4 -1 0 -3L3 -4Q5 -1 10 1C13 2 18 1 18 6.5L16 8L-7 8Q-8 1 -6 -4Z", "#512629be", 0.55);
@@ -1884,22 +1895,25 @@ function fineGirl() {
     let X = 30 * PI * (planted ? 0.5 - f : ease(f) - 0.5) - 7 * sin(2 * PI * f) * (planted ? 0 : 1);
     let curl = (planted ? -0.19 * (1 - ease(f * 3.4)) + 0.37 * ease((f - 0.63) / 0.37) : 0.37 + 0.29 * sin(PI * f) - 0.56 * ease(f)) * b + 0.18 * pot + high * (far ? 0.29 : 0.18) * (1 - b);
     let Y = -9 + min(7 * sin(curl), -15.5 * sin(curl)) - (12.5 - 6 * push) * swing;
-    X = X * b * (1 - 0.24 * push) + (1 - b) * (d * 10 - 1 + d * 5 * push) + 2 * pot;
-    let H2 = hipX + 3.1 * d, V = hipY, dx = X - H2, dy = Y - V;
-    const D = len(dx, dy), bend = sqrt(max(0.2, 50.75 ** 2 - (D * 0.5) ** 2)) * min(1, 0.12 + 0.88 * b + 0.85 * low + 0.5 * push);
+    X = X * b * (1 - 0.24 * push) + (1 - b) * (d * 11.6 - 1 + d * 4 * push) + 2 * pot;
+    let H2 = hipX + 2.35 * d + 1.8 * d * roll, V = hipY, dx = X - H2, dy = Y - V;
+    const D = len(dx, dy), k2 = 52.7 ** 2 - (D * 0.5) ** 2;
+    const unweighted = easy * max(0, -restBias * d);
+    const bend = sqrt(0.5 * (k2 + sqrt(k2 * k2 + 640))) * min(1, 0.13 + 0.87 * b + 0.85 * low + 0.5 * push + 0.46 * unweighted);
     let K = (H2 + X) * 0.5 + dy * bend / D - 1.7 * (1 - b) + 2.4 * pot, J = (V + Y) * 0.5 - dx * bend / D;
-    K += 2.6 * max(0, -shift * d);
+    K += 1.4 * max(0, -restBias * d);
     if (planted || b < 0.2) e("#31152972", X + 4, -0.46, 13, 1.83);
     const side = far ? "#293448" : "#324865", denim = far ? "#3e5671" : "#537d9a", rim2 = far ? "#778293" : "#9eb6bc";
     const jean = (x, y) => hor(x, y, far ? "#65545a" : "#93827a", side, denim, far ? "#405b74" : "#678da7", denim, side);
     shoe(X, Y, curl, far);
-    let calf = angle(X - K, Y - J), bottom = len(X - K, Y - J) - 11.5;
+    let calf = angle(X - K, Y - J), bottom = len(X - K, Y - J) - 13.1;
     const thigh = angle(K - H2, J - V);
     const folded = ease((calf - thigh - 0.08) / 0.92);
     if (folded > 0.01) {
       S();
       tr(K, J);
       rot((calf + thigh) * 0.5);
+      scale(0.83, 0.88);
       e("#344561c7", 0, 0, 10.56, 10.34);
       e(denim, 0, 0, 9.97, 9.86);
       R();
@@ -1907,7 +1921,8 @@ function fineGirl() {
     S();
     tr(K, J);
     rot(calf);
-    let legPath = "M-9.7 -5Q-12 5 -9.6 14Q-8.8 24 -9 " + (bottom - 4) + "L-10 " + bottom + "L8.3 " + bottom + "Q7.9 26 9.4 14Q10.7 4 9 -5Z";
+    scale(0.815, 1);
+    let legPath = "M-9.7 -5Q-12 5 -9.4 14Q-8.3 24 -8.1 " + (bottom - 4) + "L-8.6 " + bottom + "L7.6 " + bottom + "Q7.3 26 9.1 14Q10.1 4 9 -5Z";
     shape(jean(-11, 10), legPath, "#202e416f", 0.52);
     S();
     clip(legPath);
@@ -1923,6 +1938,7 @@ function fineGirl() {
     R();
     tr(0, bottom);
     rot(-0.19 * calf);
+    scale(0.96, 1);
     shape(hor(-9, 8, side, far ? "#627383" : "#8ea6b3", far ? "#79818a" : "#abc0bd", denim), "M-9 -3.8L8 -4.3L9 -.14L8.4 1Q0 2 -9 1Z", "#354354a3", 0.41);
     p("#30405b66", "M-8 -3L-3 -3L0 .6L-8 0Z");
     line(far ? "#9a8372" : "#dfd7bb", 0.61, 2, -3, 7, -3.6);
@@ -1931,7 +1947,7 @@ function fineGirl() {
     tr(H2, V);
     rot(angle(K - H2, J - V));
     let knee = len(K - H2, J - V);
-    scale(1, knee / 49);
+    scale(0.825, knee / 49);
     let legPath2 = "M-12 -3Q-16 6 -12.3 23L-10.9 41Q-12 45 -9.3 49L-10 50L-4.4 49.2L4 50.3L10 49.1Q11 46 10.1 44L10.4 26L13.1 5L11 -4Z";
     p(jean(-13, 12), legPath2);
     l("#26344897", 0.57, "M-12 -3Q-16 6 -12.3 23L-10.9 41Q-12 45 -9.3 49M10 49.1Q11 46 10.1 44L10.4 26L13.1 5L11 -4");
@@ -1950,6 +1966,7 @@ function fineGirl() {
     S();
     tr(K, J);
     rot((calf + thigh) * 0.5);
+    scale(0.83, 0.88);
     wash(far ? "#3c5874f6" : "#6487a0f6", 1.88, 0, 8.43, 7.9, -0.32);
     wash(far ? "#29364bb6" : "#324865a6", -3, 1.44, 5, 3.2, 0.35);
     l("#28384d84", 0.58, "M-9 -1Q-4 .58 -2.3 .63M-6 1.1L-8 2.5");
@@ -1958,6 +1975,7 @@ function fineGirl() {
       S();
       tr(K, J);
       rot((calf + thigh) * 0.5);
+      scale(0.83, 0.88);
       c.globalAlpha *= folded;
       p(hor(-1, 10, denim, far ? "#415772" : "#6888a1", denim), "M-1 -2L4 -7Q10 -5 9.87 0Q9.57 5 4.4 6L-2 1Z");
       l("#adbdc07a", 0.66, "M3 -5Q9 -2 7 3");
@@ -1967,11 +1985,12 @@ function fineGirl() {
   }
   function arm2(near) {
     const d = near ? 1 : -1;
-    const X = (near ? -5 : 6) + w * (near ? 5 : 0) + 2 * tuck - 1.24 * d * armSwing * (1 - w);
-    const Y = -55 - shoulderLift - (near ? 2 * high + 1.8 * tuck : 0) + 0.71 * b * cos(2 * q - 0.21);
+    const X = (near ? -5 : 6) + w * (near ? 5 : 0) + 2 * tuck - 3.14 * d * roll;
+    const Y = -55 - shoulderLift + 0.79 * d * roll - (near ? 2 * high + 1.8 * tuck : 0) + 0.71 * b * cos(2 * q - 0.21);
     const trailing = d * sin(q - 0.34) * b * (1 - push);
-    const back = 0.241 + 0.32 * armSwing * d + 0.038 * b * cos(2 * q - 0.8) + 0.024 * breath;
-    const forearm = -0.282 + 0.51 * trailing - 0.036 * b * cos(2 * q - 0.67);
+    const relaxed = easy * (1 - tuck) * (1 - watch);
+    const back = 0.23 + 0.35 * armSwing * d + 0.029 * b * cos(2 * q - 0.8) + 0.023 * breath + 0.117 * relaxed + 0.046 * restBias - 0.08 * brake * d;
+    const forearm = -0.306 + 0.44 * trailing - 0.085 * abs(trailing) - 0.065 * b * cos(2 * q - 0.48) - (0.109 + 0.061 * d + 0.043 * air) * relaxed + 0.092 * brake * d;
     let U = X - 37.5 * (sin(back) + sin(forearm)) + (near ? 1.34 * shift : 1.9 * w + 15 * crouch);
     let V = Y + 37.5 * (cos(back) + cos(forearm));
     let aim2 = 0, extend = 0;
@@ -2044,7 +2063,7 @@ function fineGirl() {
     S();
     tr(X, Y);
     rot(upper2);
-    scale(1, len(E - X, F - Y) / 37.55);
+    scale(0.89, len(E - X, F - Y) / 37.55);
     shape(near ? hor(-5, 5, "#ffc285", "#d38160", "#f4ab75", "#ffd590") : hor(-5, 5, "#b9664a", "#db8a66", "#ffae7a"), "M-5.7 5Q-5.7 28 -4.4 38Q-.8 44 4.4 39L5.85 15Z", skinLine, 0.54);
     p(ver(19, 33, "#7c362ac6", "#9d472e5d", "#df896800"), "M-5.2 16L5.7 20L4.87 33L-4.3 35Z");
     if (near) l("#ffebbf9d", 0.74, "M4.9 26L3.7 35.3");
@@ -2054,7 +2073,7 @@ function fineGirl() {
     tr(E, F);
     rot(fore);
     S();
-    scale(1, dist / 37.55);
+    scale(0.9, dist / 37.55);
     p(near ? hor(-5, 5, "#ffc387", "#df835f", "#f9af80", "#ffcd92", "#ffe0a5") : hor(-5, 5, "#cc7f64", "#e58e68", "#fcbd85"), "M-4.5 .1Q-2.5 -4 3.94 -.7Q6 1 4 14L2.65 37.9L-2.67 37.9Q-6.32 8 -4.5 .1Z");
     l(skinLine, 0.52, "M-4.5 -.5C-5.81 6 -4.3 15 -2.7 37.5M2.66 37.5L4 17Q5.89 4 4 -.21");
     p("#b95f4e41", "M-4.35 1Q-1.94 9 -2 16L-2.5 34Q-5.1 10 -4.35 1Z");
@@ -2071,20 +2090,23 @@ function fineGirl() {
     wash(near ? "#ed9b6bff" : "#d6845aff", 0, 0, 4.87, 5.74);
     wash(near ? "#f8a675c9" : "#b56c4696", -0.63, -1, 3.21, 5.6);
     tr(0, dist);
-    let rest = 0.21 + 0.053 * sin(t * 1.45) + 0.15 * d * sin(q - 0.92) * b;
+    let rest = 0.185 + 0.048 * sin(t * 1.45) + 0.131 * d * sin(q - 0.92) * b + 0.108 * relaxed - 0.056 * brake;
     let delta = aim2 - fore - rest;
     const hinge = push || tuck ? 1.23 : watch ? 1.1 : 0.74;
     const flex = cap(Math.atan2(sin(delta), cos(delta)), -hinge, hinge);
     rot(rest + extend * flex);
-    const fingertip = 11.9 + extend * 2.4 - 1.6 * push - 1.25 * wonder;
-    shape(skin2, "M-2.59 -1.24C-3.34 1.4 -3.64 4.56 -2.97 7.73L-1.96 11.34Q-1.03 12.56 .02 11.97L.97 " + fingertip + "Q2.78 " + (fingertip + 0.78) + " 2.58 10.8L2.83 6.25Q5.3 9.62 5.33 7.32L4.13 2.55L2.56 -1.21", skinLine, 0.49);
-    l("#aa54499c", 0.46, "M-1.4 6.52L-.28 11.5M.45 6.3L1.11 10.65M2.9 5.7L2.39 4.1");
+    scale(0.9, 0.98);
+    const curlFingers = (1 - extend) * (0.86 + 0.09 * sin(q - 0.92) * b + 0.04 * breath);
+    const fingertip = 11.9 + extend * 2.4 - 1.6 * push - 1.25 * wonder - 1.03 * curlFingers;
+    const tipX = 0.97 + curlFingers * 2.1;
+    shape(skin2, "M-2.59 -1.24C-3.34 1.4 -3.64 4.56 -2.97 7.13Q-2.21 9.3 " + (-1.96 + curlFingers * 1.85) + " " + (11.34 - curlFingers * 0.61) + "Q" + (0.03 + curlFingers) + " " + (12.56 - curlFingers) + " " + tipX + " " + fingertip + "Q" + (tipX + 1.78) + " " + (fingertip + 0.38) + " " + (2.58 + curlFingers * 1.41) + " " + (10.8 - curlFingers * 1.21) + "L2.83 6.25Q5.3 9.62 5.33 7.32L4.13 2.55L2.56 -1.21", skinLine, 0.49);
+    l("#aa54499c", 0.46, "M-1.4 6.52Q-.86 9.01 " + (-0.28 + curlFingers * 1.79) + " " + (11.5 - curlFingers * 0.7) + "M.45 6.3L" + (1.11 + curlFingers * 1.72) + " " + (10.65 - curlFingers * 0.69) + "M2.9 5.7L2.39 4.1");
     l("#ffe4ad", 0.8, "M3.2 2.6L4.51 6.62");
     R();
     S();
     tr(X, Y);
     rot(upper2);
-    scale(1, max(0.81, len(E - X, F - Y) / 37.55));
+    scale(0.794, max(0.81, len(E - X, F - Y) / 37.55) * 0.855);
     const sleeve = "M-10.46 1.2Q-9.28 -8.9 -.9 -9.68Q8.17 -10.31 9.61 -.16C10.84 6.6 10.4 14.4 12.72 20Q7.47 24.01 1 23.1Q-5 23.4 -11.74 21.48Q-12.64 19.7 -11.61 15.9Z";
     const cloth = near ? hor(-12, 12, "#d6a184", "#f2caa6", "#ffedcb", "#fff8de", "#f4d7b8", "#e5b6a2") : "#bc8872";
     p(cloth, sleeve);
@@ -2114,14 +2136,17 @@ function fineGirl() {
   leg(1);
   tr(hipX, hipY);
   rot(torsoTilt);
+  S();
+  scale(0.862, 1);
   p(hor(-17, 16, "#514c58", "#29394f", "#3e5e7a", "#527b96"), "M-16.2 -8Q-19 2 -15.3 10L-5.1 13L9.62 9.35L14.83 4.4L14 -10Z");
   wash("#112335b1", -2, 2, 21, 5);
   l("#dcb9848e", 0.55, "M-13 2L-12 7L-7 9L-2 6L-1.4 3M10 -1Q8.1 5 4 6");
   e("#dfb077", 8, 1, 0.96);
+  R();
   S();
-  scale(1, 1 + shoulderLift * 0.014);
+  scale(0.934, 1 + shoulderLift * 0.014);
   const fall = 1.12 * b * sin(q - 0.49) + 0.38 * air + 0.85 * w;
-  let tee = "M-17 -4Q-19 -10 -16 -18Q-15 -29 -16 -42C-16 -54 -14 -61 -6 -65L9 -67Q17 -61 17.7 -53C18 -48 22 -45.9 20.2 -39Q18 -35 17.5 -29.6L17 -18Q19 -14 17.82 -11Q16 -6 17.5 -2Q12 0 7 -1Q-2 1 -10 " + (2.32 + fall) + "Q-16 " + (2.59 + fall) + " -18.86 .79Z";
+  let tee = "M-14.3 -3Q-16 -7 -13.7 -14C-12.6 -24 -16.9 -34 -16 -43C-15.8 -54 -13 -62 -6 -65L9 -67Q16 -60 16 -54C16.4 -49 20.5 -46.3 18.4 -40C16.2 -34 14.4 -29 14.4 -24L13.9 -16Q16 -13 15.2 -10L14.1 -7L15.1 -3Q8.4 .4 4.8 -1Q-1 .3 -9 " + (1.4 + fall) + "Q-13 " + (1.2 + fall) + " -16 -.24Z";
   shape(hor(-17, 20, "#d59877", "#deac94", "#e7bfa9", "#f3d6b1", "#fff3cc", "#f5cc9e"), tee, "#733832b0", 0.58);
   S();
   clip(tee);
@@ -2149,7 +2174,7 @@ function fineGirl() {
   R();
   R();
   S();
-  tr(13, -43);
+  tr(11.7, -43);
   rot(0.13);
   p("#aa432c", "M-3.25 .16Q-1 -2.76 1 0L3.24 -1.69L3.37 1.54L1 .58Q-1.43 2.88 -3.25 .16");
   e("#ffe0a5", -2, -0.16, 0.38);
@@ -2159,10 +2184,10 @@ function fineGirl() {
   const continuing = Number.isFinite(fineGirl.pitch) && elapsed > 0 && elapsed <= 0.17;
   const pitch = continuing ? mix(fineGirl.pitch, targetPitch, 1 - Math.exp(-elapsed * 15)) : targetPitch;
   fineGirl.pitch = pitch;
-  const scaleHead = 0.0795, ang = pitch - 0.165;
+  const scaleHead = 0.0754, ang = pitch - 0.165;
   const slide = 0.6 * sin(pitch) + 0.23 * b;
   const nx = headX - 2 + slide, ny = headY - 6.55 + 0.6 * abs(pitch);
-  const neckTop = 8.07 + slide + 0.34 * soft2;
+  const neckTop = 7.1 + slide + 0.34 * soft2;
   shape(
     hor(-6, 9, "#d3815b", "#ffb785", "#ffdb9f"),
     "M-4 -84L" + neckTop + " -84Q6.7 -74 9.9 -68Q10 -66 11.8 -64.4C9 -61 0 -60 -9 -65Q-3.5 -69 -4 -84Z",
@@ -2220,7 +2245,7 @@ function fineGirl() {
   l("#733b26", 4.5, "M510 286C444 352 448 399 " + (516 - 66 * brush - drift * 0.38) + " " + (490 - brush * 48));
   l("#ffdc88", 14, "M366 258L451 243");
   l("#fff4bf", 6, "M368 253L404 247");
-  const bead = 422 + 11 * b * sin(q - 0.61) + 7 * air + 22 * (ang + torsoTilt);
+  const bead = 422 + 14 * b * sin(q - 0.71) + 7 * air + 22 * (ang + torsoTilt);
   line("#e09938", 8, 419, 415, bead, 442);
   e("#a4251c", bead, 443, 17, 18);
   e("#f45024", bead, 441, 13);
@@ -2362,11 +2387,11 @@ const livingLight = (() => {
     pool(836, 311, 72, 18, [[0, "#ffefaad8"], [0.61, "#ffb01979"], [1, "#ff7e0800"]]);
     pool(836, 342, 107, 95, [[0, "#ffd25f33"], [0.74, "#ffc3480b"], [1, "#ffbe6000"]]);
     b.save();
-    b.clip(new Path2D("M555 522L566 502H685L660 506L668 512H779L772 504H814L815 505H837L839 503H861V506H891V504H930L946 521H823L818 515Q815 512 803 512H730Q721 511 715 520Z"));
+    b.clip(new Path2D("M555 522L566 502H685L660 506L668 512H779L772 504H814L815 505H837L839 503H861V506H891V504H930L946 521H555Z"));
     pool(815, 510, 164, 16, [[0, "#ffe1a5bf"], [0.31, "#ffd16d94"], [0.66, "#f886304f"], [1, "#ff7d1500"]]);
     pool(834, 509, 89, 8, [[0, "#fffad580"], [0.42, "#ffc25448"], [1, "#ff7d1500"]]);
     b.restore();
-    curve("#ffe5b0ab", 1.7, "M689 520L714 520M829 520L916 520M725 512Q788 510 815 512");
+    curve("#ffe5b0ab", 1.7, "M689 520L916 520M725 512Q788 510 815 512");
     curve("#ffe396b0", 1.85, "M676 400H795M817 450H837M861 467Q880 465 890 466");
     curve("#fff5cc87", 1.15, "M833 451V469M785 401V405M866 470V490M839 506L861 506M843 507L856 507");
     pool(776, 416, 91, 33, [[0, "#fcd58226"], [1, "#ffdb9200"]]);
@@ -2760,7 +2785,8 @@ const wheelChair = (() => {
     if (!(src == null ? void 0 : src.naturalWidth)) return;
     const lean = 0.016 * Math.tanh((velocity || 0) / 193);
     c.save();
-    c.translate(x, 689);
+    c.translate(x, seatFloor);
+    c.scale(seatScale, seatScale);
     shadow(-10, -5, 87, 14, 0.32);
     shadow(-5, -10, 67, 10, 0.19);
     shadow(-45.5, -12.1, 14, 2.7, 0.46);
@@ -3088,7 +3114,7 @@ function apartment() {
     wheelChair(deskSeat.x, deskSeat.v);
     stationaryProps(true);
     S();
-    tr(0, 40);
+    tr(0, actorFloor - 661);
     fineGirl();
     R();
   });
@@ -4061,14 +4087,14 @@ const spots = [
   ["family", "铁皮糖盒", 351, 365, 80, 50, 286],
   ["book", "书架", 521, 401, 77, 343, 456],
   ["tape", "随身听", 201, 502, 104, 73, 269],
-  ["cat", "橘子", 345, 501, 124, 68, 411],
+  ["cat", "橘子", 345, 501, 124, 68, catStand],
   ["plant", "窗台的绿萝", 611, 449, 107, 133, 556],
-  ["pc", "海报文件", 735, 447, 142, 112, 666],
+  ["pc", "海报文件", 735, 447, 142, 112, 654],
   ["mic", "录音笔", 825, 477, 36, 73, 766],
   ["pencil", "画笔", 875, 469, 54, 88, 826],
   ["drawer", "工作台抽屉", 616, 593, 105, 115, 572],
   ["lamp", "吊灯", 839, 287, 105, 61, 778],
-  ["fridge", "冰箱贴", 1040, 394, 86, 74, 974],
+  ["fridge", "冰箱贴", 1040, 394, 86, 74, 958],
   ["list", "冰箱上的便条", 1033, 585, 96, 68, 973],
   ["window", "窗外", 1285, 330, 258, 168, 1219],
   ["jars", "玻璃罐", 1173, 520, 104, 66, 1110],
@@ -4079,12 +4105,12 @@ const spots = [
 const byId = (id) => spots.find((s) => s.id === id);
 function itemAt(x, y) {
   var _a;
+  let looseHit = nearestLoose(x, y);
+  if ((looseHit == null ? void 0 : looseHit.place) === "地板") return looseHit.id;
   let cold = coldHit(x, y);
   if (cold && !chairHere(x, y)) return cold;
-  let looseHit = nearestLoose(x, y);
   if (looseHit) return looseHit.id;
-  let ch = byId("chair");
-  if (abs(ch.x - x) < 52 && y > 516 && y < 685) return "chair";
+  if (chairHere(x, y)) return "chair";
   return ((_a = visibleSpots().filter((s) => abs(x - s.x) < s.w * 0.5 + 6 && abs(y - s.y) < s.h * 0.5 + 6).sort((a, b) => Math.hypot(x - a.x, y - a.y) - Math.hypot(x - b.x, y - b.y))[0]) == null ? void 0 : _a.id) || "";
 }
 function drawSpots() {
@@ -4335,7 +4361,7 @@ function restoreSpot(a) {
   s.y = a.base - a.h / 2;
   s.w = max(37, a.w);
   s.h = max(40, a.h);
-  s.stop = a.x + (a.x < 366 ? 62 : -62);
+  s.stop = a.x + (a.x < 366 ? 1 : -1) * (a.place === "地板" ? 72 : 54 * actorScale);
   if (a.id === "plant") s.name = "绿萝";
 }
 function restartObjects(stay) {
@@ -4363,7 +4389,11 @@ function nearestLoose(x, y) {
   return hits.sort((a, b) => Math.hypot(a.x - x, a.base - a.h / 2 - y) - Math.hypot(b.x - x, b.base - b.h / 2 - y))[0];
 }
 function roomGesture() {
-  if (pushPlan && drawChairHand > 1e-3) return { x: deskSeat.x - pushPlan.dir * 50, y: 554, push: true, weight: drawChairHand };
+  if (pushPlan && drawChairHand > 1e-3) return { x: deskSeat.x - pushPlan.dir * seatHalf, y: seatTop + 26, push: true, weight: drawChairHand };
+  if (moving == null ? void 0 : moving.held) {
+    let m = moving, d = min(m.a.h * 0.41, 27) * (m.scale || 1);
+    return { carry: true, x: m.x + sin(m.tilt) * d, y: m.base - 8 * (m.raise || 0) - cos(m.tilt) * d, weight: ease((t - m.lift) / 0.23) };
+  }
   if (!reach || phase !== "intro") return null;
   let { x, y, start, length } = reach, f = (t - start) / length;
   if (f >= 1 || f < 0) return null;
@@ -4444,6 +4474,9 @@ function takeStart(e2, a, x, y) {
   mark("");
   keys.clear();
 }
+function nearEnough(x) {
+  return abs(x - player) > 29 * actorScale && abs(x - player) < 94 * actorScale;
+}
 function takeLift(m) {
   m.lift = t;
   m.held = true;
@@ -4455,10 +4488,7 @@ function takeLift(m) {
   $("shade").classList.add("on");
   out.style.cursor = "grabbing";
   moveAudio(m.a.id, "lift");
-  if (abs(m.a.x - player) < 94 && abs(m.a.x - player) > 29) {
-    facing = m.a.x >= player ? 1 : -1;
-    handReach(m.a.id, 0.76);
-  }
+  if (nearEnough(m.a.x)) facing = m.a.x >= player ? 1 : -1;
 }
 function takeMove(e2) {
   let m = moving;
@@ -4508,7 +4538,7 @@ function placeIt(a, q, x, y, tilt2, undo = false, z = 1) {
   focusOn = null;
   cinemaTime = t + 0.03;
   cameraHold = t + 0.16;
-  if (abs(a.x - player) > 45 && !undo && abs(a.x - player) < 124) facing = a.x > player ? 1 : -1;
+  if (!undo && nearEnough(a.x)) facing = a.x > player ? 1 : -1;
   let duration = a.fall.duration, fall = a.fall;
   soon(duration, () => {
     if (fall === a.fall && (!moving || moving.a !== a)) moveAudio(a.id, "place");
@@ -4751,7 +4781,7 @@ const findings = { stub: "chair", letter: "family", carbon: "plant", liner: "tap
 const stripIDs = ["stub", "letter", "carbon", "liner", "memo"];
 let pushPlan = null, fixtureHand = null, chairCoast = 0, drawChairHand = 0, windAt = -90, showFound = "", foundAt = -50;
 spots.push(...[
-  ["chair", "藤椅", 770, 598, 109, 173, 660],
+  ["chair", "藤椅", 770, (seatTop + seatFloor) / 2, 109 * seatScale, seatFloor - seatTop, 770 - pushGap],
   ["bulbs", "床头灯串", 279, 222, 342, 32, 224],
   ["curtain", "窗帘", 581, 316, 55, 221, 638],
   ["memo", "口袋本", 918, 504, 40, 36, 854],
@@ -4765,12 +4795,12 @@ function showing(s) {
   if (flag != null) return flag;
   let cover = findings[s.id];
   if (!cover) {
-    if ((s.id === "list" || s.id === "drawer") && abs(deskSeat.x - s.x) < 63) return false;
+    if ((s.id === "list" || s.id === "drawer") && abs(deskSeat.x - s.x) < seatHalf + 13) return false;
     if (!movable(s.id) && !["lamp", "chair"].includes(s.id) && nearestLoose(s.x, s.y)) return false;
     return true;
   }
   let q = byId(cover);
-  if (cover === "chair" && abs(deskSeat.x - s.x) < 80) return false;
+  if (cover === "chair" && abs(deskSeat.x - s.x) < seatHalf + 30) return false;
   if (cover !== "chair" && abs(q.x - s.x) < 0.48 * (q.w + s.w) && abs(q.y - s.y) < q.h / 2 + s.h / 2) return false;
   return !loose.some((a) => abs(a.x - s.x) < 0.45 * (a.w + s.w) && a.base > s.y - 7 && a.base - a.h < s.y + 7);
 }
@@ -4828,12 +4858,13 @@ function fixtureMove(e2) {
     pend.theta = r;
     return;
   }
-  f.dest = cl(x + f.offset, 236, 1361);
+  f.dest = cl(x + f.offset, 146 + pushGap, 1452 - pushGap);
   if (abs(f.dest - f.xo) >= 12) planChair(f.dest, true);
 }
 function fixtureEnd(e2, cancel = false) {
   let f = fixtureHand;
   if (!f || e2 && e2.pointerId !== f.pid) return;
+  if (e2 && !cancel && f.id === "chair" && f.wander) fixtureMove(e2);
   fixtureHand = null;
   out.style.cursor = "default";
   if (cancel) {
@@ -4882,14 +4913,14 @@ function planChair(dest, hold = false, undo = false) {
   keys.clear();
   mark("");
   pushPlan = { dest, dir: direction, held: hold, stage: "approach", origin: deskSeat.x, time: t, undo, started: false };
-  goal = deskSeat.x - direction * 110;
+  goal = deskSeat.x - direction * pushGap;
 }
 function standAside() {
   let task = pushPlan;
   if (!task) return;
   let d = task.dir;
   if (task.stage === "approach") {
-    goal = deskSeat.x - d * 110;
+    goal = deskSeat.x - d * pushGap;
     if (abs(player - goal) < 1.5) {
       facing = d;
       player = goal;
@@ -4928,15 +4959,15 @@ function standAside() {
     }
     deskSeat.x += delta;
     byId("chair").x = deskSeat.x;
-    player = goal = deskSeat.x - 110 * d;
-    stride += abs(delta) / 33;
+    player = goal = deskSeat.x - pushGap * d;
+    stride += abs(delta) / (30 * actorScale * 0.76);
     if (abs(dx) < 1.35 && !task.held) {
       task.stage = "release";
       task.time = t;
       deskSeat.v = 0;
       woodSound("stop");
       chairCoast = t;
-      if (abs(task.origin - 770) < 80) hintFind("stub");
+      if (abs(task.origin - 770) < seatHalf + 30) hintFind("stub");
       if (abs(deskSeat.x - 836) < 226) pend.v += 0.038 * d;
     }
     walk = mix(walk, cl(abs(deskSeat.v) / 183), cl(dt * 14));
@@ -5005,9 +5036,9 @@ function chairIndicator() {
   if (dest) depth(1, () => {
     S();
     c.globalAlpha = 0.66;
-    for (let dx of [-50, 50]) {
-      e("#482711b3", dest + dx, 689, 13, 4);
-      e("#fff6c5", dest + dx, 688, 7, 1.8);
+    for (let dx of [-seatHalf, seatHalf]) {
+      e("#482711b3", dest + dx, seatFloor, 13, 4);
+      e("#fff6c5", dest + dx, seatFloor - 1, 7, 1.8);
     }
     R();
   });
@@ -6015,8 +6046,8 @@ const doors = {
   cold: { y: 449, h: 219, part: 0, target: 0, name: "冷藏室", spot: "leftovers", cy: 486 }
 };
 spots.push(...[
-  ["freeze", "拉开冷冻室", 974, 410, 44, 78, 914],
-  ["cold", "拉开冷藏室", 974, 486, 46, 71, 914],
+  ["freeze", "拉开冷冻室", 974, 410, 44, 78, fridgeStand],
+  ["cold", "拉开冷藏室", 974, 486, 46, 71, fridgeStand],
   ["leftovers", "蓝边搪瓷盒", 1019, 480, 106, 47, 937],
   ["pops", "双棒冰棍", 1024, 399, 98, 54, 945],
   ["crisper", "蔬菜抽屉", 1023, 621, 110, 64, 937]
@@ -6024,7 +6055,7 @@ spots.push(...[
 let coldBegan = -10, crisperOpen = false, drawerSlide = 0, vegAt = -30;
 const isCold = (id) => ["freeze", "cold", "pops", "leftovers", "crisper"].includes(id);
 const chilly = () => doors.cold.target || doors.freeze.target;
-const chairHere = (x, y) => abs(deskSeat.x - x) < 52 && y > 516 && y < 685;
+const chairHere = (x, y) => abs(deskSeat.x - x) < seatHalf + 5 && y > seatTop - 2 && y < seatFloor;
 function coldVisible(s) {
   var _a;
   if (s.id === "list" && doors.cold.part > 0.035 || s.id === "fridge" && doors.freeze.part > 0.035) return false;
@@ -6089,7 +6120,7 @@ function handleCold(id) {
       shutCold(id);
       return true;
     }
-    if (chilly() || abs(player - 914) < 14) {
+    if (chilly() || abs(player - fridgeStand) < 14) {
       openCold(id);
       return true;
     }
@@ -6454,7 +6485,7 @@ function walkIn() {
     facing = dir;
     let delta = min(pace * dt, abs(dx));
     player += delta * facing;
-    stride += delta / 30;
+    stride += delta / (30 * actorScale);
     let i = floor((stride + 1.55) / PI);
     if (i > foot) {
       foot = i;
@@ -7030,7 +7061,7 @@ out.addEventListener("pointerdown", (e2) => {
   if (room) {
     if (phase !== "intro" || moving || fixtureHand || e2.button !== 0) return;
     let [x2, y2] = local(e2), a = nearestLoose(x2, y2);
-    if (coldHit(x2, y2) && !chairHere(x2, y2)) clickRoom(x2, y2);
+    if ((a == null ? void 0 : a.place) !== "地板" && coldHit(x2, y2) && !chairHere(x2, y2)) clickRoom(x2, y2);
     else if (a) takeStart(e2, a, x2, y2);
     else if (["chair", "lamp"].includes(itemAt(x2, y2))) fixtureStart(e2, itemAt(x2, y2));
     else clickRoom(x2, y2);
@@ -7512,7 +7543,7 @@ if (location.protocol === "https:") {
   const share = $("share"), label = share.querySelector("span");
   share.hidden = false;
   share.onclick = async () => {
-    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212e";
+    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212f";
     if (navigator.share) try {
       await navigator.share({ title: "改天 · 过江线", url });
       return;
