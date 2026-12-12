@@ -7723,7 +7723,7 @@ if (location.protocol === "https:") {
   const share = $("share"), label = share.querySelector("span");
   share.hidden = false;
   share.onclick = async () => {
-    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212w3";
+    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("./", location.href).href : location.origin + location.pathname) + "?v=20261212w4";
     if (navigator.share) try {
       await navigator.share({ title: "改天 · 过江线", url });
       return;
@@ -8345,7 +8345,7 @@ requestAnimationFrame(loop);
   } };
 })();
 
-;window.__oceanArt={"sea":"sea.webp?v=20261212w3","whale":"whale.webp?v=20261212w3","lin":"lin.webp?v=20261212w3"};
+;window.__oceanArt={"sea":"sea.webp?v=20261212w4","whale":"whale.webp?v=20261212w4","lin":"lin.webp?v=20261212w4"};
 /* Three.js
 The MIT License
 
