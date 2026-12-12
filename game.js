@@ -995,7 +995,7 @@ function fineGirl(){
  const cap=(v,a,d)=>Math.min(d,Math.max(a,v))
  const pulse=(s,inTime,hold,outTime)=>ease(s/inTime)*ease((inTime+hold+outTime-s)/outTime)
  // Catch a change of direction with the eyes and settle over the new foot.
- const elapsed=t-fineGirl.lastT
+ const elapsed=Number.isFinite(fineGirl.lastT)?t-fineGirl.lastT:0
  if(!(elapsed>=0&&elapsed<.15)||fineGirl.pivot==null)fineGirl.pivot=-10
  else if(fineGirl.direction!==facing&&elapsed>0)fineGirl.pivot=t
  fineGirl.direction=facing
@@ -1341,9 +1341,11 @@ function fineGirl(){
  // The line from the collar to the base of the ear stays rooted at the nape.
  // Pitch around the upper neck, not the chin. The far locks are behind it.
  const desired=cap(headTilt*.68+.031*push-.011+.016*b*sin(q+.4),-.288,.328)
- if(fineGirl.pitch==null||elapsed<0||elapsed>.17)fineGirl.pitch=desired
- fineGirl.pitch=mix(fineGirl.pitch,desired,1-Math.exp(-max(0,elapsed)*15))
- const pitch=fineGirl.pitch
+ // An actor entering the frame has no previous angle to interpolate from.
+ const targetPitch=Number.isFinite(desired)?desired:0
+ const continuing=Number.isFinite(fineGirl.pitch)&&elapsed>0&&elapsed<=.17
+ const pitch=continuing?mix(fineGirl.pitch,targetPitch,1-Math.exp(-elapsed*15)):targetPitch
+ fineGirl.pitch=pitch
  const scaleHead=.0808, ang=pitch-.21
  const slide=1.1*sin(pitch)+.41*b
  const nx=headX-2+slide,ny=headY-6.55+.6*abs(pitch)
@@ -1355,7 +1357,10 @@ function fineGirl(){
  shape('#2c4262','M-9.15 -67.9Q4 -61.4 10.55 -66L12.44 -62.6Q5.24 -57 -11.62 -64.6Z','#26354d',.7)
  l('#526e8d',.85,'M-.8 -62.5Q7 -61 11.5 -63.5')
  R()
- S();tr(nx,ny);rot(ang);scale(scaleHead);tr(-421,-466)
+ S()
+ // The neck socket, in local torso coordinates, always anchors the head.
+ tr(Number.isFinite(nx)?cap(nx,-4,7):1,Number.isFinite(ny)?cap(ny,-85,-74):-79)
+ rot(ang);scale(scaleHead);tr(-421,-466)
  const art=$('bg-actress'),wind=(1.22*air+1.1*sin(t*3.14)+b*(2.1*sin(q-.42)+2.6))
  const drift=wind*4.3, brush=tuck*ease((hairTime-.36)/.48)
  // A handful of loose strands take a fraction longer to settle than her step.
@@ -4594,6 +4599,7 @@ function endCall(){
  })
 }
 function reset(home=false){coldReset();
+ fineGirl.pitch=0;fineGirl.lastT=t;fineGirl.restAt=t;fineGirl.plantedAt=t;fineGirl.pivot=-10;fineGirl.direction=home?-1:1;fineGirl.interrupt=0;fineGirl.holdStill=0;
  if(viewing)closeObject()
  if(paused)pauseGame(false)
  autoPause=false;$('sleep').hidden=true
