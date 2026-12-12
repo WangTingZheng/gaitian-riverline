@@ -1741,6 +1741,7 @@ function feet() {
 const actorScale = 1.5, actorFloor = 701, seatScale = 0.94, seatFloor = 689;
 const seatHalf = 50 * seatScale, seatTop = seatFloor - 176 * seatScale;
 const pushGap = seatHalf + 55 * actorScale, fridgeStand = 974 - 55 * actorScale;
+const stepRadius = 25.1, walkSpeed = 243;
 const catStand = 345 + 57 * actorScale;
 function fineGirl() {
   const bodyLine = "#47323a", seam = "#27384a", ink2 = "#2d2630";
@@ -1776,7 +1777,7 @@ function fineGirl() {
   const outwards = ease((handX - 49) / 48), squat = ease((handY + 92) / 85);
   const endTilt = 0.068 + 0.086 * outwards + 0.352 * down - 0.05 * up + 0.49 * squat;
   const goalX = handX + 0.75 + 5.8 * down - 1.6 * outwards + 4.84 * squat;
-  const goalY = handY + 111 - 8.8 * down + 3.9 * up - 45 * squat;
+  const goalY = handY + 109.75 - 8.8 * down + 3.9 * up - 45 * squat;
   const ax = goalX * cos(endTilt) + goalY * sin(endTilt);
   const ay = -goalX * sin(endTilt) + goalY * cos(endTilt) + 55 + 4.9 * up;
   const distance = len(ax, ay);
@@ -1820,7 +1821,7 @@ function fineGirl() {
   let sight = 0.036 + 0.057 * sin(0.89 * t) + glance * 0.69 + 0.12 * b;
   if (lookAt && (lookAt.x - player) * facing > 0) {
     let dx = max(45 * actorScale, abs(lookAt.x - player) - 13 * actorScale);
-    sight = cap(Math.atan2(lookAt.y - (actorFloor - 200 * actorScale), dx), -0.78, 0.89);
+    sight = cap(Math.atan2(lookAt.y - (actorFloor - 198.75 * actorScale), dx), -0.78, 0.89);
   }
   if (push) sight = 0.74;
   if (pat) sight = 0.72;
@@ -1835,16 +1836,16 @@ function fineGirl() {
   const orient = catchUp("follow", neckAim, 6.6);
   const soft2 = catchUp("settle", refrigerator ? 0.96 : 0, 4.6) * (1 - b);
   const easy = (1 - b) * (1 - w) * (1 - pivot);
-  const restBias = easy * (-0.78 + 0.19 * sin(t * 1.17) + 0.18 * breath) + 0.84 * shift;
+  const restBias = easy * (-0.71 + 0.12 * sin(t * 0.85) + 0.15 * breath) + 0.84 * shift;
   const swingPhase = q - 0.14, armSwing = sin(swingPhase) * b * (1 - 0.6 * push);
   const roll = (sin(q + 0.21) * b * (1 - push) + 0.35 * restBias) * (1 - w);
   const coast = catchUp("inertia", b, 7.3) * (1 - w);
   const brake = coast - b * (1 - w);
-  const shoulderLift = 0.9 * breath + 2.2 * high + 0.27 * wonder - 0.64 * soft2 + 0.67 * roll;
-  const bounce = (-2.82 * cos(2 * q - 0.27) + 0.56 * sin(q - 0.19)) * b;
-  const hipX = -0.75 + 1.67 * b * sin(2 * q - 0.27) + 4.55 * restBias - 5.8 * low + 1.6 * reachOut - 4.84 * crouch - 7.5 * push;
-  const hipY = -111 + 2.05 * pivot + bounce + 0.27 * breath + 1.43 * abs(restBias) + low * 8.8 - 3.9 * high + 45 * crouch + 7.6 * push + 1.54 * brake;
-  const torsoTilt = 0.012 + 0.034 * soft2 + 0.057 * b + 0.013 * air + 0.035 * forward - 0.023 * look - 0.037 * restBias + 0.039 * tuck + 0.068 * lower + 0.068 * w - 0.076 * wonder + 0.086 * reachOut + 0.352 * low - 0.05 * high + 0.49 * crouch + push * (0.217 + 0.023 * b * sin(2 * q)) + 0.023 * b * sin(2 * q - 0.86) * (1 - w) + 0.056 * brake;
+  const shoulderLift = 0.72 * breath + 2.2 * high + 0.27 * wonder - 0.64 * soft2 + 0.89 * roll;
+  const bounce = (0.43 - 2.35 * cos(2 * q - 0.92) + 0.32 * sin(q - 0.19)) * b;
+  const hipX = -0.75 + 1.67 * b * sin(2 * q - 0.27) + 6.45 * restBias - 5.8 * low + 1.6 * reachOut - 4.84 * crouch - 7.5 * push;
+  const hipY = -109.75 + 2.05 * pivot + bounce + 0.27 * breath + 1.43 * abs(restBias) + low * 8.8 - 3.9 * high + 45 * crouch + 7.6 * push + 1.54 * brake;
+  const torsoTilt = 0.012 + 0.034 * soft2 + 0.048 * b + 0.013 * air + 0.035 * forward - 0.023 * look - 0.037 * restBias + 0.039 * tuck + 0.068 * lower + 0.068 * w - 0.076 * wonder + 0.086 * reachOut + 0.352 * low - 0.05 * high + 0.49 * crouch + push * (0.217 + 0.023 * b * sin(2 * q)) + 0.016 * b * sin(2 * q - 0.86) * (1 - w) - 0.012 * roll + 0.056 * brake;
   const headX = 3.09 + 1.05 * b + 0.88 * turn2 + 0.95 * soft2 + 2.3 * orient + 0.44 * roll;
   const headY = -72 - 0.58 * shoulderLift - 1.3 * push - 0.78 * glance + 0.52 * wonder + 0.16 * air + 0.62 * b * sin(2 * q + 0.81);
   const headTilt = -8e-3 + 0.018 * sin(1.26 * t) + 0.045 * glance - 0.038 * look + 0.034 * tuck - 0.026 * b * cos(q * 2 - 0.37) + orient - 0.58 * torsoTilt - 0.14 * crouch - 0.08 * push - 0.012 * high;
@@ -1871,7 +1872,7 @@ function fineGirl() {
     S();
     tr(x, y);
     rot(bend);
-    scale(0.925, 1);
+    scale(0.96, 1);
     shape(hor(-5, 5, far ? "#967870" : "#d9ac8b", far ? "#b99980" : "#fbe6be", far ? "#d1b196" : "#fff9dc"), "M-4.6 -15H4.5L5 .5L-5 1Z", "#68444a", 0.7);
     l("#a78270", 0.72, "M-4.6 -6L4.8 -6");
     shape(hor(-7, 12, far ? "#732834" : "#ad332c", far ? "#a24136" : "#e95538", far ? "#7d3436" : "#c33a2a"), "M-6 -4Q-4 -1 0 -3L3 -4Q5 -1 10 1C13 2 18 1 18 6.5L16 8L-7 8Q-8 1 -6 -4Z", "#512629be", 0.55);
@@ -1887,33 +1888,46 @@ function fineGirl() {
     e(far ? "#bf8160" : "#f2c8a0", -2, 2.25, 1.46);
     R();
   }
+  if (fineGirl.lead == null) fineGirl.lead = 1;
+  if (b > 0.935) {
+    const stopping = push ? 0 : min(79, abs(goal - player)) / (stepRadius * actorScale);
+    fineGirl.lead = sin(q + stopping - 0.15) >= 0 ? 1 : -1;
+  }
+  const lead = fineGirl.lead;
   function leg(d) {
-    const far = d < 0, phase2 = ((q + (far ? PI : 0) - PI * 0.5) % TAU + TAU) % TAU;
-    const planted = phase2 <= PI, f = planted ? phase2 / PI : (phase2 - PI) / PI;
-    const swing = planted ? 0 : sin(PI * f) * b;
-    const pot = free * pulse(time - 19.35, 0.42, 0.34, 0.68) * (d === 1 ? 1 : 0);
-    let X = 30 * PI * (planted ? 0.5 - f : ease(f) - 0.5) - 7 * sin(2 * PI * f) * (planted ? 0 : 1);
-    let curl = (planted ? -0.19 * (1 - ease(f * 3.4)) + 0.37 * ease((f - 0.63) / 0.37) : 0.37 + 0.29 * sin(PI * f) - 0.56 * ease(f)) * b + 0.18 * pot + high * (far ? 0.29 : 0.18) * (1 - b);
-    let Y = -9 + min(7 * sin(curl), -15.5 * sin(curl)) - (12.5 - 6 * push) * swing;
-    X = X * b * (1 - 0.24 * push) + (1 - b) * (d * 11.6 - 1 + d * 4 * push) + 2 * pot;
-    let H2 = hipX + 2.35 * d + 1.8 * d * roll, V = hipY, dx = X - H2, dy = Y - V;
-    const D = len(dx, dy), k2 = 52.7 ** 2 - (D * 0.5) ** 2;
-    const unweighted = easy * max(0, -restBias * d);
-    const bend = sqrt(0.5 * (k2 + sqrt(k2 * k2 + 640))) * min(1, 0.13 + 0.87 * b + 0.85 * low + 0.5 * push + 0.46 * unweighted);
+    const far = d < 0, cycle = ((q + (far ? PI : 0) - PI * 0.5) % TAU + TAU) % TAU / TAU;
+    const f = cl((cycle - 0.56) / 0.44), pot = free * pulse(time - 19.35, 0.42, 0.34, 0.68) * (d === 1 ? 1 : 0);
+    const rise = ease((cycle - 0.37) / 0.24), drop = ease((cycle - 0.61) / 0.197);
+    const lifted = ease((cycle - 0.56) / 0.153) * (1 - ease((cycle - 0.713) / 0.287));
+    const ankleTurn = -0.137 * (1 - ease(cycle / 0.106)) + 0.53 * (rise - drop) - 0.137 * ease((cycle - 0.786) / 0.182);
+    let curl = ankleTurn * b * (1 - 0.38 * push) + 0.18 * pot + high * (far ? 0.2 : 0.12) * (1 - b);
+    const sweep = f * f * (3 - 2 * f);
+    let X = stepRadius * PI * (0.5 - 2 * cycle + 2 * sweep);
+    const contact = max(8.96 * cos(curl) - 6.65 * sin(curl), 8.66 * cos(curl) + 14.93 * sin(curl));
+    let Y = -contact - (7.45 - 3.2 * push) * b * lifted;
+    const pin = cycle < 0.56 ? curl < 0 ? -6.65 : 14.93 : mix(14.93, -6.65, ease((cycle - 0.68) / 0.21));
+    X = X * b * (1 - 0.24 * push) + (1 - b) * (lead * d * (9.65 + 5 * push) - 1.96) + 1.9 * pot + pin * (1 - cos(curl)) + (curl < 0 ? 8.96 : 8.66) * sin(curl);
+    let H2 = hipX + 2.65 * d * lead * (1 - b) + 4.43 * d * roll, V = hipY, dx = X - H2, dy = Y - V;
+    const D = len(dx, dy), k2 = 52.25 ** 2 - (D * 0.5) ** 2;
+    const unweighted = easy * max(0, -restBias * d * lead);
+    const bend = sqrt(0.5 * (k2 + sqrt(k2 * k2 + 1670))) * min(1, 0.13 + 0.87 * b + 0.85 * low + 0.5 * push + 0.29 * unweighted);
     let K = (H2 + X) * 0.5 + dy * bend / D - 1.7 * (1 - b) + 2.4 * pot, J = (V + Y) * 0.5 - dx * bend / D;
-    K += 1.4 * max(0, -restBias * d);
-    if (planted || b < 0.2) e("#31152972", X + 4, -0.46, 13, 1.83);
+    K += 1.13 * max(0, -restBias * d * lead);
+    S();
+    c.globalAlpha *= 1 - ease(lifted * b / 0.78);
+    e("#31152972", X + 4, -0.46, 13, 1.83);
+    R();
     const side = far ? "#293448" : "#324865", denim = far ? "#3e5671" : "#537d9a", rim2 = far ? "#778293" : "#9eb6bc";
     const jean = (x, y) => hor(x, y, far ? "#65545a" : "#93827a", side, denim, far ? "#405b74" : "#678da7", denim, side);
     shoe(X, Y, curl, far);
-    let calf = angle(X - K, Y - J), bottom = len(X - K, Y - J) - 13.1;
+    let calf = angle(X - K, Y - J), bottom = len(X - K, Y - J) - 12.3;
     const thigh = angle(K - H2, J - V);
     const folded = ease((calf - thigh - 0.08) / 0.92);
     if (folded > 0.01) {
       S();
       tr(K, J);
       rot((calf + thigh) * 0.5);
-      scale(0.83, 0.88);
+      scale(0.91, 0.956);
       e("#344561c7", 0, 0, 10.56, 10.34);
       e(denim, 0, 0, 9.97, 9.86);
       R();
@@ -1921,8 +1935,8 @@ function fineGirl() {
     S();
     tr(K, J);
     rot(calf);
-    scale(0.815, 1);
-    let legPath = "M-9.7 -5Q-12 5 -9.4 14Q-8.3 24 -8.1 " + (bottom - 4) + "L-8.6 " + bottom + "L7.6 " + bottom + "Q7.3 26 9.1 14Q10.1 4 9 -5Z";
+    scale(0.921, 1);
+    let legPath = "M-9.7 -5Q-11.8 8 -9.95 16Q-8.6 24 -8.25 " + (bottom - 4) + "L-8.6 " + bottom + "L7.6 " + bottom + "Q7.3 26 9.1 14Q10.1 4 9 -5Z";
     shape(jean(-11, 10), legPath, "#202e416f", 0.52);
     S();
     clip(legPath);
@@ -1947,7 +1961,7 @@ function fineGirl() {
     tr(H2, V);
     rot(angle(K - H2, J - V));
     let knee = len(K - H2, J - V);
-    scale(0.825, knee / 49);
+    scale(0.924, knee / 49);
     let legPath2 = "M-12 -3Q-16 6 -12.3 23L-10.9 41Q-12 45 -9.3 49L-10 50L-4.4 49.2L4 50.3L10 49.1Q11 46 10.1 44L10.4 26L13.1 5L11 -4Z";
     p(jean(-13, 12), legPath2);
     l("#26344897", 0.57, "M-12 -3Q-16 6 -12.3 23L-10.9 41Q-12 45 -9.3 49M10 49.1Q11 46 10.1 44L10.4 26L13.1 5L11 -4");
@@ -1966,7 +1980,7 @@ function fineGirl() {
     S();
     tr(K, J);
     rot((calf + thigh) * 0.5);
-    scale(0.83, 0.88);
+    scale(0.91, 0.956);
     wash(far ? "#3c5874f6" : "#6487a0f6", 1.88, 0, 8.43, 7.9, -0.32);
     wash(far ? "#29364bb6" : "#324865a6", -3, 1.44, 5, 3.2, 0.35);
     l("#28384d84", 0.58, "M-9 -1Q-4 .58 -2.3 .63M-6 1.1L-8 2.5");
@@ -1975,7 +1989,7 @@ function fineGirl() {
       S();
       tr(K, J);
       rot((calf + thigh) * 0.5);
-      scale(0.83, 0.88);
+      scale(0.91, 0.956);
       c.globalAlpha *= folded;
       p(hor(-1, 10, denim, far ? "#415772" : "#6888a1", denim), "M-1 -2L4 -7Q10 -5 9.87 0Q9.57 5 4.4 6L-2 1Z");
       l("#adbdc07a", 0.66, "M3 -5Q9 -2 7 3");
@@ -1985,12 +1999,12 @@ function fineGirl() {
   }
   function arm2(near) {
     const d = near ? 1 : -1;
-    const X = (near ? -5 : 6) + w * (near ? 5 : 0) + 2 * tuck - 3.14 * d * roll;
+    const X = (near ? -5 : 6) + w * (near ? 5 : 0) + 2 * tuck - 4.2 * d * roll;
     const Y = -55 - shoulderLift + 0.79 * d * roll - (near ? 2 * high + 1.8 * tuck : 0) + 0.71 * b * cos(2 * q - 0.21);
     const trailing = d * sin(q - 0.34) * b * (1 - push);
     const relaxed = easy * (1 - tuck) * (1 - watch);
-    const back = 0.23 + 0.35 * armSwing * d + 0.029 * b * cos(2 * q - 0.8) + 0.023 * breath + 0.117 * relaxed + 0.046 * restBias - 0.08 * brake * d;
-    const forearm = -0.306 + 0.44 * trailing - 0.085 * abs(trailing) - 0.065 * b * cos(2 * q - 0.48) - (0.109 + 0.061 * d + 0.043 * air) * relaxed + 0.092 * brake * d;
+    const back = 0.251 + 0.292 * armSwing * d + 0.029 * b * cos(2 * q - 0.8) + 0.023 * breath + 0.117 * relaxed + 0.046 * restBias - 0.08 * brake * d;
+    const forearm = -0.346 + 0.345 * trailing - 0.105 * abs(trailing) - 0.065 * b * cos(2 * q - 0.48) - (0.109 + 0.061 * d + 0.043 * air) * relaxed + 0.092 * brake * d;
     let U = X - 37.5 * (sin(back) + sin(forearm)) + (near ? 1.34 * shift : 1.9 * w + 15 * crouch);
     let V = Y + 37.5 * (cos(back) + cos(forearm));
     let aim2 = 0, extend = 0;
@@ -2063,7 +2077,7 @@ function fineGirl() {
     S();
     tr(X, Y);
     rot(upper2);
-    scale(0.89, len(E - X, F - Y) / 37.55);
+    scale(0.966, len(E - X, F - Y) / 37.55);
     shape(near ? hor(-5, 5, "#ffc285", "#d38160", "#f4ab75", "#ffd590") : hor(-5, 5, "#b9664a", "#db8a66", "#ffae7a"), "M-5.7 5Q-5.7 28 -4.4 38Q-.8 44 4.4 39L5.85 15Z", skinLine, 0.54);
     p(ver(19, 33, "#7c362ac6", "#9d472e5d", "#df896800"), "M-5.2 16L5.7 20L4.87 33L-4.3 35Z");
     if (near) l("#ffebbf9d", 0.74, "M4.9 26L3.7 35.3");
@@ -2073,7 +2087,7 @@ function fineGirl() {
     tr(E, F);
     rot(fore);
     S();
-    scale(0.9, dist / 37.55);
+    scale(0.962, dist / 37.55);
     p(near ? hor(-5, 5, "#ffc387", "#df835f", "#f9af80", "#ffcd92", "#ffe0a5") : hor(-5, 5, "#cc7f64", "#e58e68", "#fcbd85"), "M-4.5 .1Q-2.5 -4 3.94 -.7Q6 1 4 14L2.65 37.9L-2.67 37.9Q-6.32 8 -4.5 .1Z");
     l(skinLine, 0.52, "M-4.5 -.5C-5.81 6 -4.3 15 -2.7 37.5M2.66 37.5L4 17Q5.89 4 4 -.21");
     p("#b95f4e41", "M-4.35 1Q-1.94 9 -2 16L-2.5 34Q-5.1 10 -4.35 1Z");
@@ -2090,23 +2104,23 @@ function fineGirl() {
     wash(near ? "#ed9b6bff" : "#d6845aff", 0, 0, 4.87, 5.74);
     wash(near ? "#f8a675c9" : "#b56c4696", -0.63, -1, 3.21, 5.6);
     tr(0, dist);
-    let rest = 0.185 + 0.048 * sin(t * 1.45) + 0.131 * d * sin(q - 0.92) * b + 0.108 * relaxed - 0.056 * brake;
+    let rest = 0.24 + 0.052 * sin(t * 1.45) + 0.165 * d * sin(q - 1.06) * b + 0.145 * relaxed - 0.056 * brake;
     let delta = aim2 - fore - rest;
     const hinge = push || tuck ? 1.23 : watch ? 1.1 : 0.74;
     const flex = cap(Math.atan2(sin(delta), cos(delta)), -hinge, hinge);
     rot(rest + extend * flex);
-    scale(0.9, 0.98);
+    scale(0.954, 0.99);
     const curlFingers = (1 - extend) * (0.86 + 0.09 * sin(q - 0.92) * b + 0.04 * breath);
-    const fingertip = 11.9 + extend * 2.4 - 1.6 * push - 1.25 * wonder - 1.03 * curlFingers;
-    const tipX = 0.97 + curlFingers * 2.1;
+    const fingertip = 11.9 + extend * 2.4 - 1.6 * push - 1.25 * wonder - 1.53 * curlFingers;
+    const tipX = 0.97 + curlFingers * 2.34;
     shape(skin2, "M-2.59 -1.24C-3.34 1.4 -3.64 4.56 -2.97 7.13Q-2.21 9.3 " + (-1.96 + curlFingers * 1.85) + " " + (11.34 - curlFingers * 0.61) + "Q" + (0.03 + curlFingers) + " " + (12.56 - curlFingers) + " " + tipX + " " + fingertip + "Q" + (tipX + 1.78) + " " + (fingertip + 0.38) + " " + (2.58 + curlFingers * 1.41) + " " + (10.8 - curlFingers * 1.21) + "L2.83 6.25Q5.3 9.62 5.33 7.32L4.13 2.55L2.56 -1.21", skinLine, 0.49);
-    l("#aa54499c", 0.46, "M-1.4 6.52Q-.86 9.01 " + (-0.28 + curlFingers * 1.79) + " " + (11.5 - curlFingers * 0.7) + "M.45 6.3L" + (1.11 + curlFingers * 1.72) + " " + (10.65 - curlFingers * 0.69) + "M2.9 5.7L2.39 4.1");
+    l("#aa54499c", 0.46, "M-1.4 6.52Q-.86 9.01 " + (-0.28 + curlFingers * 1.97) + " " + (11.5 - curlFingers * 0.7) + "M.45 6.3L" + (1.11 + curlFingers * 1.72) + " " + (10.65 - curlFingers * 0.69) + "M2.9 5.7L2.39 4.1");
     l("#ffe4ad", 0.8, "M3.2 2.6L4.51 6.62");
     R();
     S();
     tr(X, Y);
     rot(upper2);
-    scale(0.794, max(0.81, len(E - X, F - Y) / 37.55) * 0.855);
+    scale(0.9, max(0.81, len(E - X, F - Y) / 37.55) * 0.925);
     const sleeve = "M-10.46 1.2Q-9.28 -8.9 -.9 -9.68Q8.17 -10.31 9.61 -.16C10.84 6.6 10.4 14.4 12.72 20Q7.47 24.01 1 23.1Q-5 23.4 -11.74 21.48Q-12.64 19.7 -11.61 15.9Z";
     const cloth = near ? hor(-12, 12, "#d6a184", "#f2caa6", "#ffedcb", "#fff8de", "#f4d7b8", "#e5b6a2") : "#bc8872";
     p(cloth, sleeve);
@@ -2137,16 +2151,16 @@ function fineGirl() {
   tr(hipX, hipY);
   rot(torsoTilt);
   S();
-  scale(0.862, 1);
+  scale(0.971, 1);
   p(hor(-17, 16, "#514c58", "#29394f", "#3e5e7a", "#527b96"), "M-16.2 -8Q-19 2 -15.3 10L-5.1 13L9.62 9.35L14.83 4.4L14 -10Z");
   wash("#112335b1", -2, 2, 21, 5);
   l("#dcb9848e", 0.55, "M-13 2L-12 7L-7 9L-2 6L-1.4 3M10 -1Q8.1 5 4 6");
   e("#dfb077", 8, 1, 0.96);
   R();
   S();
-  scale(0.934, 1 + shoulderLift * 0.014);
+  scale(0.993, 1 + shoulderLift * 0.014);
   const fall = 1.12 * b * sin(q - 0.49) + 0.38 * air + 0.85 * w;
-  let tee = "M-14.3 -3Q-16 -7 -13.7 -14C-12.6 -24 -16.9 -34 -16 -43C-15.8 -54 -13 -62 -6 -65L9 -67Q16 -60 16 -54C16.4 -49 20.5 -46.3 18.4 -40C16.2 -34 14.4 -29 14.4 -24L13.9 -16Q16 -13 15.2 -10L14.1 -7L15.1 -3Q8.4 .4 4.8 -1Q-1 .3 -9 " + (1.4 + fall) + "Q-13 " + (1.2 + fall) + " -16 -.24Z";
+  let tee = "M-16.4 -4Q-17.1 -8 -15.1 -15C-14.6 -24 -17.6 -34 -16.5 -43C-15.8 -54 -13 -62 -6 -65L9 -67Q16 -60 16.5 -54C17.1 -49 20.8 -46 19.2 -40C17.3 -34 15.8 -29 15.7 -24L15.9 -16Q17.5 -13 16.6 -10L15.8 -7L16 -3Q8.4 .4 4.8 -1Q-1 .3 -9 " + (1.4 + fall) + "Q-13 " + (1.2 + fall) + " -17.7 -.24Z";
   shape(hor(-17, 20, "#d59877", "#deac94", "#e7bfa9", "#f3d6b1", "#fff3cc", "#f5cc9e"), tee, "#733832b0", 0.58);
   S();
   clip(tee);
@@ -4946,7 +4960,7 @@ function standAside() {
       deskSeat.v = 0;
       return;
     }
-    let v2 = cl(dx * 9, -240, 240);
+    let v2 = cl(dx * 9, -188, 188);
     deskSeat.v = mix(deskSeat.v, v2, 1 - Math.exp(-dt * 12));
     let delta = Math.sign(dx) * min(abs(dx), dt * abs(deskSeat.v));
     if (abs(delta) > 0.025 && !task.started) {
@@ -4960,7 +4974,7 @@ function standAside() {
     deskSeat.x += delta;
     byId("chair").x = deskSeat.x;
     player = goal = deskSeat.x - pushGap * d;
-    stride += abs(delta) / (30 * actorScale * 0.76);
+    stride += abs(delta) / (stepRadius * actorScale * 0.76);
     if (abs(dx) < 1.35 && !task.held) {
       task.stage = "release";
       task.time = t;
@@ -4970,7 +4984,7 @@ function standAside() {
       if (abs(task.origin - 770) < seatHalf + 30) hintFind("stub");
       if (abs(deskSeat.x - 836) < 226) pend.v += 0.038 * d;
     }
-    walk = mix(walk, cl(abs(deskSeat.v) / 183), cl(dt * 14));
+    walk = mix(walk, cl(abs(deskSeat.v) / 182), cl(dt * 14));
   } else {
     drawChairHand = 1 - ease((t - task.time) / 0.33);
     if (t - task.time > 0.34) {
@@ -6478,14 +6492,14 @@ function walkIn() {
   lastStep = t;
   let dir = dx > 0 ? 1 : -1;
   if (go && dir !== facing) pace = 0;
-  let limit = go ? min(285, direct ? 285 : sqrt(2 * 1020 * abs(dx))) : 0;
-  pace = go ? min(limit, pace + dt * 1060) : 0;
-  walk = mix(walk, pace / 285, 1 - Math.exp(-dt * 18));
+  let limit = go ? min(walkSpeed, direct ? walkSpeed : sqrt(2 * 788 * abs(dx))) : 0;
+  pace = go ? min(limit, pace + dt * 855) : 0;
+  walk = mix(walk, pace / walkSpeed, 1 - Math.exp(-dt * 15));
   if (go) {
     facing = dir;
     let delta = min(pace * dt, abs(dx));
     player += delta * facing;
-    stride += delta / (30 * actorScale);
+    stride += delta / (stepRadius * actorScale);
     let i = floor((stride + 1.55) / PI);
     if (i > foot) {
       foot = i;
@@ -6865,6 +6879,8 @@ function endCall() {
 function reset(home = false) {
   roomSound.open(false);
   coldReset();
+  fineGirl.lead = 1;
+  fineGirl.inertia = 0;
   fineGirl.pitch = 0;
   fineGirl.lastT = t;
   fineGirl.restAt = t;
@@ -7543,7 +7559,7 @@ if (location.protocol === "https:") {
   const share = $("share"), label = share.querySelector("span");
   share.hidden = false;
   share.onclick = async () => {
-    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212f";
+    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212g";
     if (navigator.share) try {
       await navigator.share({ title: "改天 · 过江线", url });
       return;
