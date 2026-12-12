@@ -1482,7 +1482,7 @@ function fineGirl() {
   sight = mix(sight, 0.62, push);
   sight = mix(sight, 0.61, pat);
   const attentive = fromRoom || refrigerator || pat > 0 || pc > 0 || !!(moving == null ? void 0 : moving.held);
-  const tracking = attentive ? 0.16 : target || selectItem ? 0.092 : hoverItem ? 0.035 : 0.123;
+  const tracking = refrigerator ? 0.055 : attentive ? 0.15 : target || selectItem ? 0.087 : hoverItem ? 0.035 : 0.094;
   const neckAim = cap(sight * tracking * (1 - 0.55 * b), -0.108, 0.142);
   function catchUp(key, dest, rate) {
     const last = fineGirl[key];
@@ -1503,10 +1503,10 @@ function fineGirl() {
   const bounce = (0.43 - 2.35 * cos(2 * q - 0.92) + 0.32 * sin(q - 0.19)) * b;
   const hipX = -0.75 + 1.67 * b * sin(2 * q - 0.27) + 6.45 * restBias - 5.8 * low + 1.6 * reachOut - 4.84 * crouch - 7.5 * push;
   const hipY = -109.75 + 2.05 * pivot + bounce + 0.27 * breath + 1.43 * abs(restBias) + low * 8.8 - 3.9 * high + 45 * crouch + 7.6 * push + 1.54 * brake;
-  const torsoTilt = 0.012 + 0.034 * soft2 + 0.048 * b + 0.013 * air + 0.035 * forward - 0.023 * look - 0.037 * restBias + 0.039 * tuck + 0.068 * lower + 0.068 * w - 0.076 * wonder + 0.086 * reachOut + 0.352 * low - 0.05 * high + 0.49 * crouch + push * (0.217 + 0.023 * b * sin(2 * q)) + 0.016 * b * sin(2 * q - 0.86) * (1 - w) - 0.012 * roll + 0.056 * brake;
+  const torsoTilt = 0.012 + 0.014 * soft2 + 0.048 * b + 0.013 * air + 0.035 * forward - 0.023 * look - 0.037 * restBias + 0.039 * tuck + 0.068 * lower + 0.068 * w - 0.076 * wonder + 0.086 * reachOut + 0.352 * low - 0.05 * high + 0.49 * crouch + push * (0.217 + 0.023 * b * sin(2 * q)) + 0.016 * b * sin(2 * q - 0.86) * (1 - w) - 0.012 * roll + 0.056 * brake;
   const glancePitch = orient + 9e-3 * sin(1.26 * t) + 0.012 * glance - 0.012 * look - 9e-3 * b * cos(2 * q - 0.21);
   const neckFlex = 0.37 * torsoTilt + 9e-3 * push - 0.028 * crouch - 0.022 * high;
-  const desiredWorld = cap(glancePitch + neckFlex, -0.15, 0.46);
+  const desiredWorld = cap(glancePitch + neckFlex, -0.105, 0.46);
   const edgeLight = cl(1 - abs(player - 748) / 291) + cl(1 - abs(player - 1260) / 233);
   const sun = 0.16 + 0.56 * edgeLight + 0.19 * sin(player * 0.027) * sin(player * 0.042 + t * 0.39);
   S();
@@ -1670,7 +1670,7 @@ function fineGirl() {
     if (near) {
       if (tuck > 0) {
         const comb = ease((hairTime - 0.36) / 0.54);
-        U = mix(U, 14.5 - 12.3 * comb, tuck) + 25.2 * sin(PI * tuck);
+        U = mix(U, 13 - 12.8 * comb, tuck) + 25.2 * sin(PI * tuck);
         V = mix(V, -74.6 - 3.6 * comb, tuck);
         aim2 = -PI + 0.12 - 0.36 * comb;
         extend = tuck;
@@ -1856,19 +1856,24 @@ function fineGirl() {
   const world = catchUp("level", desiredWorld, 13.5);
   const pitch = cap(world - torsoTilt, -0.39, 0.17);
   fineGirl.pitch = pitch;
-  const scaleHead = 0.0754, ang = pitch - 0.165;
-  const earX = -0.7 - 0.59 * roll + 0.21 * turn2 + 0.24 * push;
-  const earY = -81.6 + 0.14 * air + 0.24 * b * sin(2 * q + 0.8);
+  const scaleHead = 0.0754, ang = pitch - 0.341;
+  const earX = -2.84 - 0.38 * roll + 0.21 * turn2 + 0.24 * push;
+  const earY = -78.98 + 0.14 * air + 0.24 * b * sin(2 * q + 0.8);
   const neckTop = 7.02 - 0.44 * roll;
-  shape(
-    hor(-6, 9, "#d3815b", "#ffb785", "#ffdb9f"),
-    "M-5.2 -84L" + neckTop + " -84C6.3 -78 6.25 -71.3 9.3 -68.2L11.3 -64.4C9 -61 0 -60 -9 -65Q-4.9 -70 -5.2 -84Z",
-    "#884839",
-    0.63
-  );
-  p(ver(-84, -67, "#c16e4c", "#e6966a", "#f2ad7700"), "M-4 -83L7 -84L6.8 -76Q-.5 -72 -1 -67L-6 -67Z");
-  p(ver(-79, -66, "#944636bb", "#b04e391c", "#d3875800"), "M-4 -82L7 -82Q6.1 -72 9 -68L7 -67Q1 -68 -4.7 -75Z");
-  l("#ffd895", 0.66, "M6.9 -72Q7.3 -68.9 9.3 -66.8");
+  const neckPath = "M-5.2 -84L" + neckTop + " -84C6.4 -78 5.98 -71.9 8.24 -68.7L11.3 -64.4C9 -61 0 -60 -9 -65Q-4.9 -70 -5.2 -84Z";
+  shape(hor(-6, 9, "#c67755", "#ec9467", "#ffc58c", "#ffd99f"), neckPath, "#965443cc", 0.58);
+  S();
+  clip(neckPath);
+  S();
+  tr(earX, earY);
+  rot(ang);
+  p(ver(-0.4, 15, "#793c31cc", "#a94b36a8", "#da815228", "#e3996200"), "M-8 -7H21V19H-8Z");
+  wash("#84392aaf", 5, 7.2, 11, 3.9, 0.45);
+  R();
+  wash("#9c48369d", -3, -70, 5, 8, 0.08);
+  wash("#ffd39bc7", 6.8, -67, 4, 5);
+  R();
+  l("#ffd895dd", 0.52, "M6.8 -70.7Q7 -68.65 9.3 -66.8");
   shape("#2c4262", "M-9.15 -67.9Q4 -61.4 10.55 -66L12.44 -62.6Q5.24 -57 -11.62 -64.6Z", "#26354d", 0.7);
   l("#526e8d", 0.85, "M-.8 -62.5Q7 -61 11.5 -63.5");
   R();
@@ -1893,7 +1898,7 @@ function fineGirl() {
   p(ver(335, 392, "#f7ab72", "#f8ac76", "#fbb884"), "M550 339Q607 330 643 354L640 389Q607 401 560 360Z");
   S();
   tr(601, 362);
-  rot(0.222);
+  rot(0.295);
   const offset = cap((gazeAt - world) * 7.3, -3.35, 4.48);
   const lift = (1 - close) * (1 - abs(offset) * 0.034);
   const upper = 8 - 26 * lift;
@@ -5822,9 +5827,9 @@ const doors = {
 spots.push(...[
   ["freeze", "拉开冷冻室", 974, 410, 44, 78, fridgeStand],
   ["cold", "拉开冷藏室", 974, 486, 46, 71, fridgeStand],
-  ["leftovers", "蓝边搪瓷盒", 1019, 480, 106, 47, 937],
+  ["leftovers", "蓝边搪瓷盒", 1009, 492, 95, 48, 937],
   ["pops", "双棒冰棍", 1024, 399, 98, 54, 945],
-  ["crisper", "蔬菜抽屉", 1023, 621, 110, 64, 937]
+  ["crisper", "蔬菜抽屉", 1023, 621, 120, 71, 937]
 ].map(([id, name, x, y, w, h, stop]) => ({ id, name, x, y, w, h, stop })));
 let coldBegan = -10, crisperOpen = false, drawerSlide = 0, vegAt = -30;
 const isCold = (id) => ["freeze", "cold", "pops", "leftovers", "crisper"].includes(id);
@@ -5848,8 +5853,8 @@ function coldHit(x, y) {
     if (x > 1090) return "";
     if (d.part < 0.85) return id;
     if (id === "freeze") return "pops";
-    if (y < 514) return "leftovers";
-    if (y > 568) return "crisper";
+    if (y < 520) return "leftovers";
+    if (y > 578) return "crisper";
     return id;
   }
   if (x > 1093) return "";
@@ -5950,132 +5955,143 @@ function coldTick() {
   }
   drawerSlide = mix(drawerSlide, crisperOpen ? 1 : 0, 1 - Math.exp(-dt * 7));
 }
+function coldWrapper(saved) {
+  const w = saved ? 58 : 82, k = saved ? 29 : 41;
+  S();
+  tr(saved ? 1012 : 1023, saved ? 402 : 400.8);
+  rot(saved ? 0.077 : -0.069);
+  const wrapper = "M-" + k + " -15L-" + (k - 6) + " -13.4Q-14 -16 10 -14L" + (k - 6) + " -13.8L" + k + " -15L" + (k - 1) + " -1L" + k + " 14.8L" + (k - 6) + " 13Q0 15 -" + (k - 6) + " 13.1L-" + k + " 14.6L-" + (k - 1) + " .6Z";
+  e("#1227387c", 2, 14, w * 0.55, 3.8);
+  S();
+  tr(1.8, 2.1);
+  p("#172b3978", wrapper);
+  R();
+  p(ver(-15, 15, "#8a998e", "#f1deb0", "#fffbd8", "#fff6ca", "#f6e3af", "#ad986a", "#596766"), wrapper);
+  l("#584f3a", 0.5, wrapper);
+  S();
+  c.clip(new Path2D(wrapper));
+  const blue = "#23576b", red2 = "#ac3221";
+  rect("#c04829", -k, -11, w, 1.13);
+  rect("#cf5934", -k, -9, w, 0.43);
+  rect(blue, -k, 7, w, 6);
+  for (let i = 0; i < 3; i++) l(i === 2 ? "#f2d9a7" : "#bfd2b2", 0.44, "M-42 " + (7.75 + i * 1.84) + "q2 -1 4 0" + "t4 0".repeat(20));
+  if (!saved) {
+    S();
+    tr(22, 1);
+    e("#d7643d", 1.2, -2.1, 6.1);
+    p("#61998c", "M-11 1L-5 -3L0 1L6 -1L10 -4L14 2V7H-11Z");
+    p("#fff3cf", "M-11 3L-4 -.2L0 3L8 1L15 2V6H-11Z");
+    p(blue, "M-12 2H15V7H12Q9 -.1 6 7H4Q1 -.1 -2 7H-4Q-7 -.1 -10 7H-12Z");
+    for (let j = 0; j < 3; j++) {
+      rect(blue, j * 5.85 - 9, -0.9, 5.45, 2.6);
+      rect("#eea24f", j * 5.85 - 8.5, 0.63, 4, 0.53);
+      for (let m = 0; m < 3; m++) rect("#fff8ce", j * 5.85 - 8.5 + m * 1.46, -0.58, 1, 0.76);
+    }
+    R();
+    textAt("北岸冰棍", -10.9, 4.97, '900 11.48px "Songti SC",SimSun,serif', "#c8904f");
+    textAt("北岸冰棍", -11.3, 4.34, '900 11.48px "Songti SC",SimSun,serif', red2);
+  } else {
+    S();
+    rot(-0.052);
+    p("#755a3866", "M-22 -6L23 -5L21 9L-21 9Z");
+    p(ver(-7, 7, "#fff3b2", "#f8e09b", "#edcc79"), "M-22 -7L22 -6L20 8L-22 7Z");
+    textAt("给你留的", -0.25, 4.1, '600 9.83px "Kaiti SC",KaiTi,serif', blue);
+    rect("#e2af63a8", -5.1, -8.6, 11.2, 3.64);
+    R();
+  }
+  for (let side of [-1, 1]) {
+    S();
+    scale(side, 1);
+    rect(hor(k - 7, k, "#908369bb", "#e7cd9b", "#f0ebcc", "#b8ae89"), k - 6, -16, 6, 32);
+    for (let i = 2; i < 6; i += 1.42) {
+      line("#79684dc8", 0.5, k - i, -14, k - i, 14);
+      line("#fffae1d1", 0.43, k - i + 0.6, -15, k - i + 0.6, 14);
+    }
+    tr(k - 6, 0);
+    p("#80654c6d", "M0 -12L-9 -7L-.4 -9L-1 5L-7 12L-1 9L1 15Z");
+    p("#fffbe4a0", "M-1 -9L-9 -6L-1 -7L-4 2L1 4L-2 -1Z");
+    R();
+  }
+  rect(hor(-k, k, "#a87d4760", "#fce7b900", "#ffffed58", "#e8a06900", "#996b3927", "#fffde53c", "#aa662a44"), -k, -15, w, 30);
+  p("#fff9dbaa", "M-29 -12L-4 -13L9 -12L-9 -11L-20 -11Z");
+  p("#fffaff45", "M-25 -12L-18 8L-14 13L-17 -12ZM12 -14L17 7L18 -14Z");
+  R();
+  R();
+}
 function drawCold() {
-  if (doors.cold.part === 0 && doors.freeze.part === 0) return;
-  function box(x, y, w, h, r, k, lineColor) {
+  if (!doors.cold.part && !doors.freeze.part) return;
+  const plate = $("bg-pantry");
+  function tile(sx, sy, sw, sh, x, y, w, h) {
+    c.drawImage(plate, sx, sy, sw, sh, x, y, w, h);
+  }
+  function curve(x, y, w, h, r) {
     c.beginPath();
     if (c.roundRect) c.roundRect(x, y, w, h, r);
     else c.rect(x, y, w, h);
-    c.fillStyle = k;
-    c.fill();
-    if (lineColor) {
-      c.lineWidth = 0.9;
-      c.strokeStyle = lineColor;
-      c.stroke();
-    }
   }
-  function shelf(y) {
-    p("#4d615f", "M964 " + y + "l9 -6H1074l8 6Z");
-    box(963, y, 119, 5, 1.4, ver(y, y + 5, "#f9ffdf", "#94b6ad", "#4b6460"));
-    line("#fff7cdbd", 1.1, 981, y, 1045, y);
-  }
-  function enamel() {
+  function drawer2(progress) {
+    const x = 960.2, y = 585.85, w = 126.1, h = 70.8;
+    const a = ease(progress), X = x - 6.1 * a, Y = y + 14.3 * a, W2 = w + 12.2 * a, H2 = h + 3.1 * a;
+    if (a < 3e-4) return;
     S();
-    tr(1014, 488);
-    e("#3121087a", 0, 11, 36, 5);
-    box(-33, -13, 66, 25, 5, hor(-33, 33, "#84a4a2", "#fef7d2", "#f3eacd", "#93afa7"), "#395258");
-    box(-34, -14, 68, 7, 3, "#164769");
-    box(-33, -17, 66, 8, 4, ver(-17, -9, "#f1e9bf", "#fff6d2", "#7da7a1"), "#2a5675");
-    l("#174f72", 1.2, "M-32 -8H33M-31 8L30 8");
-    p("#255579", "M-9 0Q-3 -6 5 -2L11 -4L10 3L5 1Q-3 6 -9 0");
-    e("#ffeba7", -5, -0.6, 0.89);
-    l("#e9c697", 1.2, "M-23 -16L14 -16");
-    l("#4d382f", 1, "M29 7l-3 2l2 1");
-    box(-29, -7, 3, 13, 1, "#fffad6b2");
+    e("#311a1180", 1023, Y + H2 + 2.6, 63 * a, 4.15 * a);
+    rect(ver(y, Y + 2, "#24332e", "#3d4430", "#243733"), x, y, w, H2);
+    p(
+      hor(X, X + W2, "#d8ded0", "#354a43", "#71887b", "#344535", "#eee8c4"),
+      "M" + x + " " + y + "h" + w + "L" + (X + W2) + " " + Y + "H" + X + "Z"
+    );
+    const shadow = ver(y, Y, "#163031c9", "#38553054", "#1f352541");
+    S();
+    c.beginPath();
+    c.moveTo(x + 4, y + 1);
+    c.lineTo(x + w - 4, y + 1);
+    c.lineTo(X + W2 - 4, Y + 1);
+    c.lineTo(X + 4, Y + 1);
+    c.closePath();
+    c.clip();
+    tile(48, 1073, 529, 195, x - 3, y - 3, w + 6, 31);
+    rect(shadow, x - 4, y, w + 8, 26);
     R();
-  }
-  function jar(x, y, w, h, fill, lid) {
-    S();
-    tr(x, y);
-    box(0, 0, w, h, 4, hor(0, w, "#585334", fill, "#fee5a5", fill, "#53462b"), "#635535");
-    box(0.65, -3, w - 1, 5, 1.4, ver(-3, 2, "#ffe592", lid, "#67442a"));
-    box(1.5, h * 0.4, w - 3, h * 0.35, 0.9, "#f9ecc6");
-    rect(lid, 3, h * 0.48, w - 7, 1.45);
-    rect("#fffde4a0", 2, 3, 1.5, h - 6);
-    R();
-  }
-  function produce(x, y) {
-    S();
-    tr(x, y);
-    for (let i = 0; i < 6; i++) {
-      let k = 2 + i * 5;
-      l(i % 2 ? "#709240" : "#45552c", 4, "M" + k + " 32 Q" + (k + 9) + " -2 " + (k + 28) + " -13");
-      line("#ecf5cf", 4, k, 35, k + 5, 17);
-      line("#aaca68", 1.1, k + 5, 17, k + 25, -9);
-    }
-    for (let j = 0; j < 3; j++) {
-      let u = j * 16 + 52, v2 = 15 + 5 * sin(4 * j);
-      e(grad(c.createRadialGradient(u - 4, v2 - 4, 1, u, v2, 14), ["#ffc56d", "#f05c29", "#802d1b"]), u, v2, 13, 11);
-      p("#47572c", "M" + u + " " + (v2 - 9) + "l-6 -2l5 4l-5 3l7 -2l4 3l-2 -4l5 -1l-6 -1l-2 -5Z");
-      e("#ffebc48f", u - 6, v2 - 3, 2.3, 1.5);
-    }
+    line("#fff9d6c2", 0.65, x + 1, y + 1.7, X + 1, Y + 1.4);
+    line("#fffbd784", 0.92, x + w - 1, y + 1.6, X + W2 - 1, Y + 2.4);
+    curve(X, Y, W2, H2, 3.8);
+    c.clip();
+    tile(32, 1049, 558, 344, X, Y, W2, H2);
+    rect(ver(Y, Y + H2, "#fff7ce44", "#fffcea09", "#e1954700", "#2c352a24"), X, Y, W2, H2);
+    let q = X + W2 * (0.59 + 0.25 * a);
+    p("#fffdde21", "M" + q + " " + Y + "h6l-25 " + H2 + "h-6Z");
+    line("#fffbddbf", 0.85, X + 4, Y + 2.8, X + W2 - 5, Y + 2.8);
     R();
   }
   function inside(d, id) {
-    let y = d.y, h = d.h;
-    box(953, y, 140, h, 4, hor(953, 1093, "#555136", "#adb28a", "#dbd397", "#8f976d", "#564d35"), "#4e412a");
-    box(959, y + 5, 128, h - 11, 4, ver(y, y + h, "#444531", "#fffdd9", "#759a90", "#343a38"), "#354444");
-    box(963, y + 10, 119, h - 21, 4, ver(y + 8, y + h - 8, "#889b88", "#e5edcc", "#9ead99", "#526c68"));
-    p("#324e4b66", "M963 " + (y + 10) + "l12 13v" + (h - 47) + "l-12 13Z");
-    p("#495b558f", "M1082 " + (y + 10) + "l-11 13v" + (h - 47) + "l11 13Z");
-    box(994, y + 10, 57, 5, 2, "#fffbd7");
-    glow(1022, y + 19, 71, "#ffedb4", 0.66, 0.4);
-    if (id === "cold") {
-      jar(1051, 473, 22, 26, "#d18b2c", "#b85523");
-      enamel();
-      shelf(500);
-      jar(975, 523, 24, 34, "#ba4f23", "#9f3822");
-      jar(993, 530, 18, 27, "#907644", "#9a381d");
-      box(1022, 522, 36, 33, 4, hor(1022, 1058, "#8fada2", "#fff5c8", "#d0dbbd"), "#5a6147");
-      box(1022, 531, 36, 18, 1, "#417988");
-      textAt("鲜奶", 1040, 544, "bold 12px sans-serif", "#fff1b6");
-      p("#fff5d9", "M1022 524L1026 515H1054L1058 524Z");
-      rect("#608e88", 1026, 513, 28, 3);
-      shelf(557);
-      let a = drawerSlide;
-      S();
-      tr(1023, 600 + 12 * a);
-      scale(1 + 0.089 * a, 1 + 0.075 * a);
-      box(-56, -22 - 7 * a, 112, 58 + 6 * a, 4, "#455e59", "#48605a");
-      produce(-48, -20 - 5 * a);
-      box(-56, -13 + 10 * a, 112, 52, 4, ver(-5, 36, "#c1e1ce58", "#abc2abaf", "#647e72ec"), "#48605a");
-      box(-55, -14 + 10 * a, 110, 5, 2, "#d6ebd6");
-      box(-17, -9 + 10 * a, 34, 7, 3, "#587976", "#c1d6bb");
-      line("#e5e6d7", 1.1, -53, 34, 53, 34);
-      R();
+    const y = d.y, h = d.h, isFreezer = id === "freeze";
+    S();
+    curve(952.8, y, 139.9, h, 4.3);
+    c.clip();
+    tile(1, isFreezer ? 1 : 383, 618, isFreezer ? 380 : 1063, 952.7, y, 140.2, h);
+    if (isFreezer) {
+      coldWrapper(!!keeps.popSaved);
+      glow(1021, 363, 44, "#c7eaff", 0.12, 0.42);
     } else {
-      box(967, 412, 110, 17, 3, hor(967, 1077, "#85afbd", "#dcf0ed", "#98b8ba"), "#708a86");
-      for (let j = 0; j < 8; j++) box(970 + j * 13, 415, 11, 11, 2, "#b1ced1", "#e0ece7");
-      S();
-      tr(1026, 393);
-      rot(-0.079);
-      let w = keeps.popSaved ? 51 : 87;
-      box(-w / 2, -13, w, 29, 1, hor(-43, 43, "#bdd3c8", "#fffbc9", "#f9e2a3"), "#527778");
-      rect("#448489", -w / 2, 8, w, 6);
-      for (let m of [-1, 1]) for (let n = 0; n < 3; n++) rect("#589c9f", m * w * 0.5 - m * (n * 2 + 2), -13, 1, 27);
-      textAt(keeps.popSaved ? "留给你" : "北岸冰棍", 0, 3, "bold 12px serif", "#b34728");
-      R();
-      shelf(430);
+      glow(1024, 458.5, 48, "#fff0b0", 0.12, 0.5);
     }
-    for (let i = 0; i < 116; i++) {
-      let u = 964 + i * 103.55 % 117, v2 = y + 10 + i * 59.33 % (h - 21);
-      e(i % 3 ? "#fffcdc42" : "#43636b42", u, v2, 0.7, 0.47);
+    const f = ease(d.part);
+    if (f < 1) {
+      let edge = 953 + 139 * (1 - f);
+      rect(hor(edge - 8, edge + 69, "#20170c71", "#2419122b", "#39261500"), 953, y, 140, h);
     }
+    rect("rgba(22,20,14," + 0.8 * (1 - ease(f / 0.59)) + ")", 952, y, 142, h);
+    R();
+    if (!isFreezer) drawer2(drawerSlide * ease((d.part - 0.77) / 0.19));
   }
   function door(d, id) {
     if (d.part <= 0) return;
-    const y = d.y, h = d.h, alpha = ease(d.part), angle = alpha * 2.26;
+    const topDoor = id === "freeze", y = d.y, h = d.h, alpha = ease(d.part), angle = alpha * 2.26;
+    const dx = -139 * cos(angle), z = sin(angle), thick = 10 * z;
+    const pivot = 1092, top = y - (topDoor ? 4.3 : 1.1) * z, th = h + (topDoor ? 5.7 : 5.9) * z;
     inside(d, id);
     S();
-    c.globalAlpha = 1 - ease(alpha / 0.55);
-    box(956, y + 2, 133, h - 5, 3, "#282718");
-    R();
-    let dx = -139 * cos(angle), z = sin(angle), thick = 11 * z;
-    let pivot = 1092, top = y - 4 * z, th = h + 9 * z;
-    S();
     tr(pivot, top);
-    p(hor(-thick, 1, "#716949", "#b9af79", "#465140"), "M0 0L" + -thick + " 0v" + th + "H0Z");
-    let dist = abs(dx);
     if (dx < 0) {
       S();
       tr(dx, 0);
@@ -6084,45 +6100,48 @@ function drawCold() {
       c.drawImage(a, 953 * a.width / W, y * a.height / H, 139 * a.width / W, h * a.height / H, 0, 0, 139, h);
       rect("rgba(36,26,11," + 0.29 * z + ")", 0, 0, 139, h);
       R();
-      box(dx - thick, -0.5, thick + 0.12, th, 1.7, hor(dx - thick, dx, "#474832", "#aea574", "#756e4e", "#cabb8d"));
-    } else if (dist > 0.025) {
-      S();
-      scale(dx / 106, th / h);
-      box(-4, 0, 109, h, 5, hor(-4, 105, "#66745d", "#dfd8ad", "#f1e6c2", "#999879"), "#484730");
-      box(4, 7, 90, h - 15, 3, ver(7, h - 8, "#6e8471", "#c1c6a0", "#8b9978"), "#777854");
-      if (id === "cold") {
-        for (let row = 0; row < 2; row++) {
-          for (let j = 0; j < 4; j++) e(hor(7 + j * 22, 26 + j * 22, "#a37546", "#fff0b5", "#e7c493"), 18 + 22 * j, 31 + row * 22, 9, 12);
-          box(7, 34 + 22 * row, 83, 10, 2, "#deead2b7", "#707c5d");
-        }
-        for (let j = 0; j < 3; j++) {
-          let h2 = [66, 82, 56][j], x = 8 + j * 27;
-          jar(x, 182 - h2, 25, h2, ["#80874b", "#c59143", "#a4492c"][j], j === 0 ? "#7a5d2c" : "#b04b28");
-          box(x + 6, 167 - h2, 13, 19, 2, j ? "#8b652c" : "#5b6840");
-          box(x + 5, 165 - h2, 15, 6, 2, j ? "#a62f24" : "#e2b14f");
-        }
-        box(4, 158, 92, 30, 4, "#d2e0b997", "#748365");
-        box(4, 155, 92, 5, 1, "#e5e5c6");
-      } else {
-        for (let j = 0; j < 3; j++) {
-          box(9 + j * 26, 25 + j % 2 * 8, 22, 45, 2, j === 2 ? "#99b8c0" : "#efe1b4");
-          rect("#8d5645", 12 + j * 26, 39 + j % 2 * 8, 16, 4);
-        }
-        box(4, 53, 92, 25, 3, "#c1cfc3d6", "#748375");
-        box(4, 51, 92, 5, 1, "#eee7c7");
+      curve(dx - thick, -0.5, thick + 0.12, th, 1.7);
+      c.fillStyle = hor(dx - thick, dx, "#474832", "#aea574", "#756e4e", "#cabb8d");
+      c.fill();
+    } else {
+      const side = thick * (1 - 0.67 * dx / 89);
+      curve(-side, 0, side + 0.5, th, 1.9);
+      c.fillStyle = hor(-side, 0.5, "#34382b", "#adab7f", "#605a31", "#28332d");
+      c.fill();
+      if (dx > 0.07) {
+        S();
+        scale(dx / 106, th / h);
+        curve(-1, 0, 107, h, 5);
+        c.clip();
+        tile(622, topDoor ? 1 : 382, 463, topDoor ? 378 : 1064, -1.1, 0, 107.5, h);
+        rect(hor(0, 106, "#191e146c", "#5c452108", "#fcdb7220"), -1, 0, 108, h);
+        rect("rgba(26,21,18," + 0.38 * (1 - dx / 89) + ")", -1, 0, 108, h);
+        R();
       }
-      R();
     }
     R();
   }
+  S();
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = "high";
   if (doors.cold.part > 0.16) {
+    const f = ease(doors.cold.part);
     S();
-    c.globalAlpha = ease(doors.cold.part);
-    glow(1012, 666, 129, "#c9f6ff", 0.33, 0.27);
+    c.globalAlpha = f;
+    glow(1012, 666, 114, "#ffce82", 0.21, 0.24);
+    e("#2818117c", 1134, 675, 58 * f, 6.5);
     R();
   }
+  const opened = ease(max(doors.cold.part, doors.freeze.part) * 4);
+  S();
+  c.globalAlpha *= opened;
+  rect(ver(444, 450, "#85714b", "#3f3928", "#625233", "#a9a579", "#7d704b"), 953, 444, 139, 6);
+  rect(hor(953, 1092, "#3527167c", "#f5daa122", "#3527126d"), 953, 445, 139, 4);
+  line("#ecd7acbb", 0.48, 959, 448.6, 1078, 448.6);
+  R();
   door(doors.freeze, "freeze");
   door(doors.cold, "cold");
+  R();
 }
 ;
 function drawTabby(x, y, dir, cycle, pose, phase2, t2) {
@@ -7704,7 +7723,7 @@ if (location.protocol === "https:") {
   const share = $("share"), label = share.querySelector("span");
   share.hidden = false;
   share.onclick = async () => {
-    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212h";
+    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212i";
     if (navigator.share) try {
       await navigator.share({ title: "改天 · 过江线", url });
       return;
