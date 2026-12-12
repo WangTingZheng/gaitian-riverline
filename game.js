@@ -817,7 +817,17 @@ function canvas(w, h) {
   b.height = h;
   return b;
 }
-let raw = canvas(1600, 800), v = raw.getContext("2d", { alpha: false }), c = v, t = 0;
+let raw = out, v = screen2d, c = v, t = 0, pixelRatio = 1;
+function measureStage() {
+  const wanted = Math.max(W, Math.min(2560, Math.round(game.clientWidth * (window.devicePixelRatio || 1) / 2) * 2));
+  if (out.width !== wanted) {
+    out.width = wanted;
+    out.height = wanted / 2;
+  }
+  pixelRatio = out.width / W;
+}
+measureStage();
+window.addEventListener("resize", measureStage);
 let seed = 42, rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, { sin, cos, PI, abs, min, max, sqrt, floor, round } = Math, TAU = 2 * PI;
 const rnd = (a, b) => a + rand() * (b - a), one = (a) => a[floor(rand() * a.length)], cl = (a, b = 0, d = 1) => min(d, max(b, a)), ease = (a) => cl(a) ** 2 * (3 - 2 * cl(a)), mix = (a, b, f) => a + (b - a) * f;
 const S = () => c.save(), R = () => c.restore(), tr = (x, y) => c.translate(x, y), rot = (a) => c.rotate(a), scale = (x, y = x) => c.scale(x, y);
@@ -1341,6 +1351,30 @@ function drawCat(x, y, t2, react = -1) {
   R();
   R();
 }
+function uncoveredTape() {
+  const shape = (color, d, edge = "#703426", w = 0.89) => {
+    p(color, d);
+    l(edge, w, d);
+  };
+  S();
+  tr(345, 528);
+  e("#56202166", -5, 10, 23, 6);
+  S();
+  tr(-4, 6);
+  rot(-0.143);
+  shape("#35405a", "M-18 -7H17L18 10H-16Z", "#322434");
+  p("#e9cb95", "M-14 -5H14L15 4H-14Z");
+  p("#725144", "M-11 7H11L13 10H-12Z");
+  for (let i of [-1, 1]) {
+    e("#232735", i * 7, 0, 3);
+    e("#94998d", i * 7, 0, 1.5);
+    e("#dbc796", 16 * i, -5, 0.75);
+  }
+  rect("#201f2a", -4, -1.5, 9, 3);
+  l("#d1b787", 0.67, "M-14 -5H15M-16 -7L15 -7");
+  R();
+  R();
+}
 ;
 let player = 478, goal = 478, facing = 1, walk = 0, stride = 0, target = "", pet = -1, stereo = 0, acted = 0, pick = 0, first = 0;
 const wood = "#7c4049", light = "#fbae6a", cream = "#ffdf96", cool = "#47acae", night = "#13132b";
@@ -1432,7 +1466,8 @@ function fineGirl() {
   const turn2 = 0.69 * pivot + (1 - pivot) * look * (0.855 - (facing * (345 - player) > 0 ? 0.32 * catHere : 0)) + (1 - pivot) * (0.26 * lower + 0.3 * tuck);
   const glance = watch * 0.97 + lower + forward * 0.56 + 0.2 * look + 0.32 * catHere;
   const refrigerator = phase === "intro" && chilly() && abs(player - fridgeStand) < 23;
-  let lookAt = byId(hoverItem || selectItem || target);
+  let lookAt = byId(target || selectItem || hoverItem);
+  if (!lookAt && orange.away && !b && !w && orange.mode !== "sit" && abs(orange.x - player) < 450) lookAt = byId("cat");
   if (refrigerator) {
     if (crisperOpen) lookAt = byId("crisper");
     else if (!lookAt || !isCold(lookAt.id)) lookAt = byId(doors.cold.target ? "leftovers" : "pops");
@@ -1444,9 +1479,11 @@ function fineGirl() {
     let dx = max(45 * actorScale, abs(lookAt.x - player) - 13 * actorScale);
     sight = cap(Math.atan2(lookAt.y - (actorFloor - 198.75 * actorScale), dx), -0.78, 0.89);
   }
-  if (push) sight = 0.74;
-  if (pat) sight = 0.72;
-  const neckAim = cap(sight * 0.37, -0.225, 0.35);
+  sight = mix(sight, 0.62, push);
+  sight = mix(sight, 0.61, pat);
+  const attentive = fromRoom || refrigerator || pat > 0 || pc > 0 || !!(moving == null ? void 0 : moving.held);
+  const tracking = attentive ? 0.16 : target || selectItem ? 0.092 : hoverItem ? 0.035 : 0.123;
+  const neckAim = cap(sight * tracking * (1 - 0.55 * b), -0.108, 0.142);
   function catchUp(key, dest, rate) {
     const last = fineGirl[key];
     const y = Number.isFinite(last) && elapsed >= 0 && elapsed < 0.21 ? mix(last, dest, 1 - Math.exp(-elapsed * rate)) : dest;
@@ -1454,7 +1491,7 @@ function fineGirl() {
     return fineGirl[key];
   }
   const gazeAt = catchUp("eyes", sight, 19);
-  const orient = catchUp("follow", neckAim, 6.6);
+  const orient = catchUp("follow", neckAim, 5.8);
   const soft2 = catchUp("settle", refrigerator ? 0.96 : 0, 4.6) * (1 - b);
   const easy = (1 - b) * (1 - w) * (1 - pivot);
   const restBias = easy * (-0.71 + 0.12 * sin(t * 0.85) + 0.15 * breath) + 0.84 * shift;
@@ -1462,15 +1499,16 @@ function fineGirl() {
   const roll = (sin(q + 0.21) * b * (1 - push) + 0.35 * restBias) * (1 - w);
   const coast = catchUp("inertia", b, 7.3) * (1 - w);
   const brake = coast - b * (1 - w);
-  const shoulderLift = 0.72 * breath + 2.2 * high + 0.27 * wonder - 0.64 * soft2 + 0.89 * roll;
+  const shoulderLift = 0.56 * breath + 1.85 * high + 0.16 * wonder - 0.43 * soft2 + 0.65 * roll;
   const bounce = (0.43 - 2.35 * cos(2 * q - 0.92) + 0.32 * sin(q - 0.19)) * b;
   const hipX = -0.75 + 1.67 * b * sin(2 * q - 0.27) + 6.45 * restBias - 5.8 * low + 1.6 * reachOut - 4.84 * crouch - 7.5 * push;
   const hipY = -109.75 + 2.05 * pivot + bounce + 0.27 * breath + 1.43 * abs(restBias) + low * 8.8 - 3.9 * high + 45 * crouch + 7.6 * push + 1.54 * brake;
   const torsoTilt = 0.012 + 0.034 * soft2 + 0.048 * b + 0.013 * air + 0.035 * forward - 0.023 * look - 0.037 * restBias + 0.039 * tuck + 0.068 * lower + 0.068 * w - 0.076 * wonder + 0.086 * reachOut + 0.352 * low - 0.05 * high + 0.49 * crouch + push * (0.217 + 0.023 * b * sin(2 * q)) + 0.016 * b * sin(2 * q - 0.86) * (1 - w) - 0.012 * roll + 0.056 * brake;
-  const headX = 3.09 + 1.05 * b + 0.88 * turn2 + 0.95 * soft2 + 2.3 * orient + 0.44 * roll;
-  const headY = -72 - 0.58 * shoulderLift - 1.3 * push - 0.78 * glance + 0.52 * wonder + 0.16 * air + 0.62 * b * sin(2 * q + 0.81);
-  const headTilt = -8e-3 + 0.018 * sin(1.26 * t) + 0.045 * glance - 0.038 * look + 0.034 * tuck - 0.026 * b * cos(q * 2 - 0.37) + orient - 0.58 * torsoTilt - 0.14 * crouch - 0.08 * push - 0.012 * high;
-  const sun = 0.36 + 0.25 * sin(player * 0.023) + 0.17 * cos(0.073 * player + sin(t * 0.55));
+  const glancePitch = orient + 9e-3 * sin(1.26 * t) + 0.012 * glance - 0.012 * look - 9e-3 * b * cos(2 * q - 0.21);
+  const neckFlex = 0.37 * torsoTilt + 9e-3 * push - 0.028 * crouch - 0.022 * high;
+  const desiredWorld = cap(glancePitch + neckFlex, -0.15, 0.46);
+  const edgeLight = cl(1 - abs(player - 748) / 291) + cl(1 - abs(player - 1260) / 233);
+  const sun = 0.16 + 0.56 * edgeLight + 0.19 * sin(player * 0.027) * sin(player * 0.042 + t * 0.39);
   S();
   tr(player, 661);
   scale(facing * actorScale, actorScale);
@@ -1631,10 +1669,10 @@ function fineGirl() {
     let aim2 = 0, extend = 0;
     if (near) {
       if (tuck > 0) {
-        const behind = ease((hairTime - 0.61) / 0.52);
-        U = mix(U, 5 - 10.3 * behind, tuck) + 32.5 * sin(PI * tuck);
-        V = mix(V, -72 + 1.4 * behind, tuck);
-        aim2 = -PI - 0.12 + 0.3 * behind;
+        const comb = ease((hairTime - 0.36) / 0.54);
+        U = mix(U, 14.5 - 12.3 * comb, tuck) + 25.2 * sin(PI * tuck);
+        V = mix(V, -74.6 - 3.6 * comb, tuck);
+        aim2 = -PI + 0.12 - 0.36 * comb;
         extend = tuck;
       }
       if (watch > 0) {
@@ -1680,9 +1718,9 @@ function fineGirl() {
       extend = push;
     }
     const dx = U - X, dy = V - Y, D = cap(len(dx, dy), 0.01, 75);
-    let nx2 = dx / max(len(dx, dy), 0.01), ny2 = dy / max(len(dx, dy), 0.01);
-    U = X + nx2 * D;
-    V = Y + ny2 * D;
+    let nx = dx / max(len(dx, dy), 0.01), ny = dy / max(len(dx, dy), 0.01);
+    U = X + nx * D;
+    V = Y + ny * D;
     const along = D * 0.5;
     let bend = sqrt(max(0.02, 37.55 ** 2 - along ** 2));
     if (near) {
@@ -1692,7 +1730,7 @@ function fineGirl() {
       else if (w && !observe) bend *= 1 - w * (0.55 - 0.55 * ease((D - 20) / 35));
     }
     bend *= 1 - push * (near ? 0.095 : 0.43);
-    let E = X + nx2 * along - ny2 * bend, F = Y + ny2 * along + nx2 * bend;
+    let E = X + nx * along - ny * bend, F = Y + ny * along + nx * bend;
     const upper2 = angle(E - X, F - Y), fore = angle(U - E, V - F), dist = len(U - E, V - F);
     const skin2 = near ? "#f9b981" : "#df936e", skinLine = near ? "#844233ae" : "#713837a8";
     S();
@@ -1814,31 +1852,31 @@ function fineGirl() {
   p("#aa432c", "M-3.25 .16Q-1 -2.76 1 0L3.24 -1.69L3.37 1.54L1 .58Q-1.43 2.88 -3.25 .16");
   e("#ffe0a5", -2, -0.16, 0.38);
   R();
-  const desired = cap(headTilt + 0.018 * push + 0.012 * b * sin(q + 0.4), -0.33, 0.34);
-  const targetPitch = Number.isFinite(desired) ? desired : 0;
-  const continuing = Number.isFinite(fineGirl.pitch) && elapsed > 0 && elapsed <= 0.17;
-  const pitch = continuing ? mix(fineGirl.pitch, targetPitch, 1 - Math.exp(-elapsed * 15)) : targetPitch;
+  const factor = 1 + shoulderLift * 0.014;
+  const world = catchUp("level", desiredWorld, 13.5);
+  const pitch = cap(world - torsoTilt, -0.39, 0.17);
   fineGirl.pitch = pitch;
   const scaleHead = 0.0754, ang = pitch - 0.165;
-  const slide = 0.6 * sin(pitch) + 0.23 * b;
-  const nx = headX - 2 + slide, ny = headY - 6.55 + 0.6 * abs(pitch);
-  const neckTop = 7.1 + slide + 0.34 * soft2;
+  const earX = -0.7 - 0.59 * roll + 0.21 * turn2 + 0.24 * push;
+  const earY = -81.6 + 0.14 * air + 0.24 * b * sin(2 * q + 0.8);
+  const neckTop = 7.02 - 0.44 * roll;
   shape(
     hor(-6, 9, "#d3815b", "#ffb785", "#ffdb9f"),
-    "M-4 -84L" + neckTop + " -84Q6.7 -74 9.9 -68Q10 -66 11.8 -64.4C9 -61 0 -60 -9 -65Q-3.5 -69 -4 -84Z",
+    "M-5.2 -84L" + neckTop + " -84C6.3 -78 6.25 -71.3 9.3 -68.2L11.3 -64.4C9 -61 0 -60 -9 -65Q-4.9 -70 -5.2 -84Z",
     "#884839",
     0.63
   );
   p(ver(-84, -67, "#c16e4c", "#e6966a", "#f2ad7700"), "M-4 -83L7 -84L6.8 -76Q-.5 -72 -1 -67L-6 -67Z");
-  l("#fae4a4", 0.89, "M6.4 -73Q7.1 -68 10.3 -65.5");
+  p(ver(-79, -66, "#944636bb", "#b04e391c", "#d3875800"), "M-4 -82L7 -82Q6.1 -72 9 -68L7 -67Q1 -68 -4.7 -75Z");
+  l("#ffd895", 0.66, "M6.9 -72Q7.3 -68.9 9.3 -66.8");
   shape("#2c4262", "M-9.15 -67.9Q4 -61.4 10.55 -66L12.44 -62.6Q5.24 -57 -11.62 -64.6Z", "#26354d", 0.7);
   l("#526e8d", 0.85, "M-.8 -62.5Q7 -61 11.5 -63.5");
   R();
   S();
-  tr(Number.isFinite(nx) ? cap(nx, -4, 7) : 1, Number.isFinite(ny) ? cap(ny, -85, -74) : -79);
+  tr(earX * 0.993, earY * factor);
   rot(ang);
   scale(scaleHead);
-  tr(-421, -466);
+  tr(-421, -411);
   const art = $("bg-actress"), wind = 1.22 * air + 1.1 * sin(t * 3.14) + b * (2.1 * sin(q - 0.42) + 2.6);
   const drift = wind * 4.3, brush = tuck * ease((hairTime - 0.36) / 0.48);
   l("#5b3c3372", 4.2, "M370 138Q210 214 135 361Q114 429 " + (157 - drift) + " 506M246 414Q193 491 " + (233 - drift) + " 581");
@@ -1856,7 +1894,7 @@ function fineGirl() {
   S();
   tr(601, 362);
   rot(0.222);
-  const offset = cap((gazeAt - orient) * 7, -3.25, 4.27);
+  const offset = cap((gazeAt - world) * 7.3, -3.35, 4.48);
   const lift = (1 - close) * (1 - abs(offset) * 0.034);
   const upper = 8 - 26 * lift;
   const eye = "M-30 -2 Q-4 " + (upper - 3) + " 28 " + (5 - 8 * lift) + " Q12 " + (5 + 21 * lift) + " -30 -2Z";
@@ -1878,6 +1916,11 @@ function fineGirl() {
   e("#a3614754", 570, 391, 4.4);
   l("#523023", 5, "M636 195C616 312 473 279 " + (479 - 55 * brush) + " " + (487 - 51 * brush));
   l("#733b26", 4.5, "M510 286C444 352 448 399 " + (516 - 66 * brush - drift * 0.38) + " " + (490 - brush * 48));
+  S();
+  c.globalAlpha *= 0.24 + 0.51 * edgeLight;
+  l("#ffe18a", 5.6, "M138 362Q118 394 126 434M172 262Q207 196 282 155M263 148Q321 91 425 95");
+  l("#fff8bd", 2.9, "M113 422Q130 474 184 506M168 291Q190 251 226 214M242 185Q312 123 363 118");
+  R();
   l("#ffdc88", 14, "M366 258L451 243");
   l("#fff4bf", 6, "M368 253L404 247");
   const bead = 422 + 14 * b * sin(q - 0.71) + 7 * air + 22 * (ang + torsoTilt);
@@ -2012,7 +2055,7 @@ const livingLight = (() => {
   });
   const warm2 = make(w, h, ...base, (b, pool, fill, curve) => {
     for (let row = 307; row < 520; row++) {
-      let u = (row - 307) / 213, r = 42 + u * 108, alpha = (1 - u * 0.8) * 0.29;
+      let u = (row - 307) / 213, r = 42 + u * 108, alpha = (1 - u * 0.8) * 0.17;
       let g = b.createLinearGradient(836 - r, 0, 836 + r, 0);
       for (let [edge, mul] of [[0, 0], [0.125, 0.64], [0.4, 1], [0.69, 0.97], [0.91, 0.41], [1, 0]]) g.addColorStop(edge, "rgba(255,188,76," + mul * alpha + ")");
       b.fillStyle = g;
@@ -2052,7 +2095,7 @@ const livingLight = (() => {
     const flare = on ? Math.max(0, 1 - (t - change) * 2.7) : 0;
     c.save();
     if (strength < 1) {
-      c.globalAlpha = 1 - strength;
+      c.globalAlpha = 0.37 * (1 - strength);
       c.drawImage(slate, ...base);
     }
     c.globalCompositeOperation = "screen";
@@ -2099,6 +2142,88 @@ const livingLight = (() => {
     c.restore();
   };
 })();
+;
+const afternoon = (() => {
+  const plate = canvas(1600, 800), a = plate.getContext("2d");
+  const shade2 = canvas(1600, 800), b = shade2.getContext("2d");
+  function bands(ctx, cut, fields, opacity, col = "255,209,116") {
+    ctx.save();
+    ctx.clip(new Path2D(cut));
+    for (const [x, y, w, h, dx, v2] of fields) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.transform(1, 0, dx / h, 1, 0, 0);
+      const wash = ctx.createLinearGradient(0, 0, w, 0);
+      for (const [k, m] of [[0, 0], [0.025, 0.8], [0.064, 1], [0.52, 0.81], [0.86, 0.93], [0.98, 0.56], [1, 0]])
+        wash.addColorStop(k, "rgba(" + col + "," + m * opacity * v2 + ")");
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  const boards = "M112 674H1510V712H113Z", bed = "M110 438L466 438L487 501L477 625L100 624Z";
+  const top = "M566 501H929L947 521H550Z", back = "M103 379H465V435H103Z";
+  const cupboards = "M1095 564H1464V656H1095Z";
+  bands(b, boards, [[40, 672, 440, 42, -84, 1], [483, 672, 80, 42, -84, 0.57], [793, 672, 201, 42, -84, 0.78], [1286, 672, 356, 42, -84, 1]], 0.34, "18,24,53");
+  bands(b, "M570 533H901V672H570Z M119 618H474V675H119Z", [[100, 511, 881, 170, 0, 1]], 0.22, "15,24,48");
+  bands(b, bed, [[58, 434, 164, 193, -103, 1], [448, 434, 222, 193, -103, 0.57]], 0.25, "36,22,54");
+  bands(a, boards, [[419, 673, 120, 40, -79, 0.43], [552, 673, 93, 40, -79, 0.94], [662, 673, 139, 40, -79, 0.93], [1007, 673, 104, 40, -79, 0.92], [1131, 673, 136, 40, -79, 1], [1278, 673, 48, 40, -79, 0.54]], 0.48);
+  bands(a, top, [[596, 498, 122, 26, -37, 0.86], [732, 498, 105, 26, -37, 0.53], [845, 498, 83, 26, -37, 0.7]], 0.46);
+  bands(a, bed, [[210, 428, 64, 200, -108, 0.55], [281, 428, 126, 200, -108, 0.88], [419, 428, 72, 200, -108, 0.64]], 0.34);
+  bands(a, back, [[255, 378, 128, 62, -35, 0.52], [394, 378, 62, 62, -35, 0.75]], 0.28);
+  bands(a, cupboards, [[1206, 563, 48, 95, -74, 0.41], [1263, 563, 59, 95, -74, 0.57], [1389, 563, 95, 95, -74, 0.35]], 0.3);
+  bands(a, "M1090 537H1515V550H1090Z", [[1132, 536, 139, 16, -26, 0.56], [1288, 536, 166, 16, -26, 0.78]], 0.54);
+  let seed2 = 84627;
+  const r = () => (seed2 = seed2 * 16807 % 2147483647) / 2147483647;
+  a.globalCompositeOperation = "destination-out";
+  for (let [x, y, w, h, count] of [[383, 674, 1e3, 39, 290], [120, 380, 339, 248, 250], [545, 501, 401, 25, 89], [1098, 540, 400, 129, 146]]) {
+    for (let j = 0; j < count; j++) {
+      let u = x + r() * w, v2 = y + r() * h, z = 4 + r() * 13;
+      a.save();
+      a.translate(u, v2);
+      a.rotate(-0.05 - r() * 0.99);
+      a.scale(z, z * (0.26 + r() * 0.35));
+      let g = a.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, "rgba(0,0,0,.94)");
+      g.addColorStop(0.62, "rgba(0,0,0,.67)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      a.fillStyle = g;
+      a.fillRect(-1, -1, 2, 2);
+      a.restore();
+    }
+  }
+  function roomLight() {
+    S();
+    c.globalCompositeOperation = "multiply";
+    c.drawImage(shade2, 0, 0);
+    c.globalCompositeOperation = "screen";
+    c.globalAlpha = 0.85 + 0.064 * sin(0.84 * t) + 0.045 * sin(0.53 * t + 0.6);
+    c.drawImage(plate, 1.25 * sin(t * 0.52), 0);
+    line(hor(567, 928, "#fff5be00", "#fff2a7bd", "#ffd57225", "#fff4cbcc", "#ffe9ad00"), 1.35, 556, 520, 936, 520);
+    line(hor(1138, 1459, "#fff6be00", "#fff5bfbd", "#ffeeb615", "#fff7c6cb", "#ffdc7600"), 1.05, 1126, 545, 1469, 545);
+    line(hor(608, 912, "#fff1bf00", "#fff5cebd", "#fff5cb2e", "#fff4cb86", "#ffe9ad00"), 1.6, 605, 476, 930, 476);
+    line(hor(310, 1257, "#fff2c500", "#ffd27b8a", "#ffe9aa1c", "#fff7ce78", "#fff4d100"), 1, 265, 708, 1310, 708);
+    R();
+  }
+  return roomLight;
+})();
+function roomFootShadows() {
+  S();
+  c.clip(new Path2D("M121 674H1492V713H121Z"));
+  c.globalCompositeOperation = "multiply";
+  const x = deskSeat.x;
+  const ink2 = ver(679, 714, "#2f20274d", "#231b2985", "#31213909");
+  for (const j of [-1, 1]) {
+    const u2 = x + j * seatHalf;
+    p(ink2, "M" + (u2 - 6) + " 689l-88 28h19l78 -28Z");
+  }
+  const d = player < 955 ? player - 779 : player - 1285;
+  const length = cl(d * 0.41, -155, 110) - 42;
+  const u = player + length;
+  p(ver(696, 716, "#381c2355", "#251a2c88", "#20142930"), "M" + (player - 18) + " 699L" + (u - 32) + " 715h62L" + (player + 19) + " 700Z");
+  R();
+}
 ;
 const drawNearLeaves = (() => {
   let r = 33621;
@@ -2435,6 +2560,12 @@ const wheelChair = (() => {
     c.scale(world, world);
     c.clip(outline, "evenodd");
     c.drawImage(src, 788, 564, 132, 205, 788, 564, 132, 205);
+    const lit = cl(1 - abs(x - 750) / 234) + cl(1 - abs(x - 1250) / 204);
+    c.globalCompositeOperation = "screen";
+    c.globalAlpha = 0.29 + lit * 0.53;
+    l(hor(790, 906, "#e89f4661", "#fff2bdb5", "#fffedc59", "#efb85a00"), 2.35, "M793 601L793.3 582Q793.6 569.5 806 569.5H900");
+    l("#ffe38a91", 1.2, "M801 651L803 695M908 610V646M813 659Q836 654 867 657");
+    p(ver(567, 583, "#ffd38a67", "#ffaa4900"), "M794 566H905V584H794Z");
     c.restore();
   };
 })();
@@ -2600,16 +2731,6 @@ const woodSound = /* @__PURE__ */ (() => {
 })();
 ;
 let riverStart = 0, railTime = -20, frame = 0, titleTime = 0;
-const dust = Array.from({ length: 86 }, () => [rand() * 1600, rand() * 790, 0.56 + rand(), rand() * 6.28]);
-function moteField() {
-  S();
-  for (let [x, y, s, a] of dust) {
-    let u = (x + 15 * sin(a + t * 0.44) - t * 4 * s + 1600 * 9) % 1600, vv = (y + 13 * cos(t * 0.69 + a) + 4 * t * s) % 800;
-    c.globalAlpha = 0.43 * (1 + sin(t * s + a)) * (vv > 130 ? 1 : 0.42);
-    e("#fff6c8", u, vv, s, s * 1.14);
-  }
-  R();
-}
 function carPaint() {
   let b = canvas(364, 64), old = c;
   c = b.getContext("2d");
@@ -2706,9 +2827,6 @@ function counterView() {
       for (let j = 0; j < 46; j++) rect("#24282540", 366 + 23 * j, 407, 1.6, 18);
       R();
     }
-    let sun = 0.65 + 0.14 * sin(t * 1.4) + 0.21 * sin(t * 1.124);
-    glow(698, 134, 432, "#ffda82", 0.086 * sun);
-    glow(436, 616, 315, "#ffdd93", 0.084 * sun, 0.61);
     S();
     tr(42, -7);
     phone();
@@ -2717,7 +2835,6 @@ function counterView() {
     droplets();
     extra();
   });
-  moteField();
 }
 function apartment() {
   depth(1, () => {
@@ -2725,15 +2842,14 @@ function apartment() {
     c.drawImage($("bg-empty"), 0, 0, W, H);
     windowsOutside();
     if (outcome) rect(ver(0, 800, "#d970241e", "#ff954124", "#83203031"), 0, 0, W, H);
-    let breeze = 0.5 + 0.29 * sin(t * 0.87) + 0.21 * sin(t * 1.47);
-    glow(802, 294, 287, "#ffe598", 0.077 + 0.07 * breeze);
-    glow(354, 538, 205, "#ffbc61", 0.08 + 0.05 * breeze, 0.73);
-    glow(1181, 263, 300, "#ffd983", 0.088 * breeze);
+    afternoon();
+    roomFootShadows();
     livingLight();
     pendant(pend.theta);
     paintDiscoveries();
     stationaryProps();
-    drawCat(345, 528, t, pet < 0 ? -1 : t - pet);
+    if (orange.away) uncoveredTape();
+    else drawCat(345, 528, t, pet < 0 ? -1 : t - pet);
     if ((_a = keeps.exItems) == null ? void 0 : _a.pc) {
       S();
       tr(735, 444);
@@ -2752,27 +2868,22 @@ function apartment() {
     tr(0, actorFloor - 661);
     fineGirl();
     R();
+    orange.paint();
   });
   drawNearLeaves();
-  moteField();
   if (phase === "intro" && !viewing && !(moving == null ? void 0 : moving.held)) drawSpots();
   chairIndicator();
   heldProps();
 }
 function render() {
   c = v;
+  c.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   c.lineCap = "round";
   c.lineJoin = "round";
   c.imageSmoothingEnabled = true;
   if (phase === "title" || phase === "end" || phase === "coda") riverView(phase === "title");
   else if (room) apartment();
   else counterView();
-  let shade2 = c.createRadialGradient(808, 353, 245, 800, 399, 970);
-  shade2.addColorStop(0, "#390e1000");
-  shade2.addColorStop(0.7, "#2b0d1509");
-  shade2.addColorStop(1, phase === "title" ? "#170d1420" : "#1d0d1b67");
-  rect(shade2, 0, 0, W, H);
-  screen2d.drawImage(raw, 0, 0, W, H);
   if (viewing === "window") panRender();
 }
 ;
@@ -2799,7 +2910,7 @@ function exhibit(id) {
     g.putImageData(px, 0, 0);
     exhibit.stock = cr.toDataURL();
   }
-  const grain2 = (x, y, w, h) => R2(x, y, w, h, "url(#exPaper)");
+  const grain = (x, y, w, h) => R2(x, y, w, h, "url(#exPaper)");
   const sh = (z) => `<g class="exShadow">${z}</g>`;
   const sheet = (x, y, w, h, f = paper) => R2(x + 3, y + 4, w, h, "#86735f") + R2(x, y, w, h, f) + R2(x, y, w, h, "url(#exAge)");
   const tape = (x, y, a) => G(x, y, P("M-84 -21H84l-5 9 6 6-6 8 6 8-6 5 3 7H-84l5-6-6-7 5-9-4-7 5-6Z", "#e2ca8eac") + I(11, (i) => P(`M${i * 14 - 78} -19l4 39`, "none", "#f9e7bf44", 4)), a);
@@ -2869,11 +2980,11 @@ function exhibit(id) {
         z += I(15, (i) => P(`M-202 ${85 + i * 9}q101 -63 202 -15t202 -12`, "none", i % 3 ? "#639ea5" : milk, 3));
         z += R2(-202, 144, 404, 147, blue) + mid(0, -243, "江 边 电 影 院   ·   星 期 五 放 映", 17, milk) + mid(0, 204, "蓝鱼", 76, milk, "s", 900, 19) + mid(0, 262, "08.08  /  19:00  大厅", 21, milk, "a", 500);
       }
-      return z + grain2(-221, -311, 442, 622);
+      return z + grain(-221, -311, 442, 622);
     };
     var proof = proof2;
     let proofs = I(2, (i) => {
-      let note2 = R2(-100, -69, 200, 138, "#f7d991") + T(-77, -13, i ? "就这张。" : "鱼再大点。", 24, ink2, "h") + T(23, 36, "林夏", 21, blue, "h") + grain2(-100, -69, 200, 138) + tape(-14, -71, -4);
+      let note2 = R2(-100, -69, 200, 138, "#f7d991") + T(-77, -13, i ? "就这张。" : "鱼再大点。", 24, ink2, "h") + T(23, 36, "林夏", 21, blue, "h") + grain(-100, -69, 200, 138) + tape(-14, -71, -4);
       return part("proof" + i, sh(proof2(i) + G(i ? 235 : -235, -109, note2, i ? 8 : -9)));
     });
     art = G(800, 354, proofs);
@@ -2895,7 +3006,7 @@ function exhibit(id) {
         z += T(-181, 41, date[i], 27, blue, "h") + stamp(106, 157, "江北彩扩") + T(-213, 254, "K   4R     35 mm  /  0" + (i + 1) + "   N N N  +1", 16, gray, "m");
         z += I(32, (j) => R2(45 + j * 5, 225, j % 3 + 1, 33, gray));
       } else z += clip(-244, -270, 488, 488, index[i]) + T(-224, 264, ["午睡", "北岸", "瓷窑"][i], 26, ink2, "h") + T(132, 264, date[i], 23, gray, "m");
-      return z + grain2(-266, -293, 532, 586);
+      return z + grain(-266, -293, 532, 586);
     };
     var print = print2;
     let index = [1, 0, 3], note2 = ["一放这盘，它就睡。", "补过胎了，能骑。", "左边那只画反了。"], date = ["06.26", "07.13", "06.21"];
@@ -2934,17 +3045,17 @@ function exhibit(id) {
       let cal = sheet(-260, -286, 520, 598, "#d4c6aa") + I(5, (i) => sheet(-259, -286 - i, 518, 592 - i * 2, milk)) + R2(-259, -289, 518, 107, red2);
       cal += mid(0, -224, "八 月", 45, milk, "s", 800, 10) + T(-222, -227, "2025", 26, milk, "m", 800) + T(159, -227, "08", 30, milk, "m", 800);
       cal += mid(0, 36, n ? "08" : "07", 251, red2, "s", 800, 3) + mid(0, 101, n ? "星期五" : "星期四", 36, ink2, "s", 800, 8) + L(-226, 122, 452, red2, 2) + dates + L(-226, 238, 452, red2);
-      cal += mid(0, 277, n ? "江边电影院　《蓝鱼》　19:00" : "北岸区电影放映站", 24, red2, "s", 700) + grain2(-259, -290, 518, 590);
+      cal += mid(0, 277, n ? "江边电影院　《蓝鱼》　19:00" : "北岸区电影放映站", 24, red2, "s", 700) + grain(-259, -290, 518, 590);
       return cal;
     }, note2 = function(n) {
-      let memo = sheet(-117, -98, 234, 196, "#fae3a6") + I(3, (i) => L(-91, -14 + i * 46, 182, "#a583576b")) + T(-90, -27, n ? "休息" : "明天休息", 28, blue, "h") + T(-90, 21, n ? appt || "买猫砂" : "换灯泡", 27, blue, "h") + tape(1, -90, 2) + grain2(-117, -98, 234, 196);
+      let memo = sheet(-117, -98, 234, 196, "#fae3a6") + I(3, (i) => L(-91, -14 + i * 46, 182, "#a583576b")) + T(-90, -27, n ? "休息" : "明天休息", 28, blue, "h") + T(-90, 21, n ? appt || "买猫砂" : "换灯泡", 27, blue, "h") + tape(1, -90, 2) + grain(-117, -98, 234, 196);
       return memo;
     };
     var leaf = leaf2, note = note2;
     let rings = [-153, 153].map((a) => G(a, -269, C(0, 0, 13, "#291b1b") + P("M0 0q-18-64 5-54Q18-52 16-21", "none", "#312519", 11) + P("M-2-4q-17-60 6-50", "none", "#d9c88c", 4))).join("");
     const masks = `<defs><clipPath id="ex_flat"><path id="ex_stay"/></clipPath><clipPath id="ex_lift"><path id="ex_peel"/></clipPath></defs>`;
     let face = part("cal0", leaf2(0), 'clip-path="url(#ex_flat)"');
-    let back = part("calUp", R2(-259, -289, 518, 588, milk) + G(0, 0, leaf2(0), 0, 1, 'opacity=".11"') + grain2(-259, -289, 518, 588), 'clip-path="url(#ex_lift)"');
+    let back = part("calUp", R2(-259, -289, 518, 588, milk) + G(0, 0, leaf2(0), 0, 1, 'opacity=".11"') + grain(-259, -289, 518, 588), 'clip-path="url(#ex_lift)"');
     art = G(764, 352, masks + sh(leaf2(1) + face + part("shade", P("M-259 0h518v17h-518Z", "#6d381b35") + R2(-259, 0, 518, 8, "#67462528")) + back + `<path id="ex_crease" fill="none" stroke="#d2aa7b" stroke-width="3"/>` + rings) + part("memo", sh(part("memo0", note2(0)) + part("memo1", note2(1)))), -3);
     duration = 825;
     pose = (u, a, b) => {
@@ -2968,7 +3079,7 @@ function exhibit(id) {
       let tk2 = sheet(-225, -92, 450, 184, "#f5cc98") + R2(-225, -92, 450, 48, red2) + T(-204, -59, "江 边 电 影 院", 23, milk, "s", 700) + T(110, -60, "NO. 067" + row, 16, milk, "m", 600);
       tk2 += T(-205, 8, "蓝鱼", 42, red2, "s", 900) + T(-83, 2, "8 月 8 日   19:00", 22, ink2, "a") + L(-207, 26, 302, red2) + T(-205, 64, row ? "大厅    6 排 " + row + " 座" : "周五放映    工作证", 21, ink2, "s", 700);
       tk2 += P("M115 -92V92", "none", gray, 2, 'stroke-dasharray="6 5"') + I(15, (i) => R2(141 + i * 4, -19, 1 + i % 3, 62, ink2)) + mid(171, 72, row ? "副券" : "样张", 18, red2);
-      return tk2 + grain2(-225, -92, 450, 184);
+      return tk2 + grain(-225, -92, 450, 184);
     };
     var ticket = ticket2;
     const leaf2 = (a, l2, j) => G(0, 0, P(`M0 0Q${-l2 * 0.29} ${-l2 * 0.5} -4 ${-l2}Q${l2 * 0.31} ${-l2 * 0.48} 0 0`, j % 2 ? "#a0893c" : "#878835", "#78632d", 1.6) + P(`M0 0l-4 -${l2}`, "none", "#bb9a50", 2), a);
@@ -2981,10 +3092,10 @@ function exhibit(id) {
     book += T(-386, -222, "北岸植物志", 23, ink2, "s", 800) + T(-143, -222, "附图  12", 18, ink2) + L(-386, -206, 330, gray) + L(56, -206, 330, gray) + T(59, -222, "卷一　木本", 21, ink2, "s", 700);
     book += G(-215, 81, stalk, -15) + mid(-212, 227, "北岸公园　六月份", 19, gray) + mid(196, 227, "107", 19, gray, "m");
     book += G(220, -28, R2(-152, -140, 304, 322, "#eee0b8", 2, gray) + mid(0, -92, "北岸区图书馆", 25, blue, "s", 700) + mid(0, -51, "还 书 期 限", 18, blue) + I(5, (i) => L(-137, -34 + i * 42, 274, gray)) + R2(0, -34, 1, 168, gray) + T(-125, -4, "05.12", 23, blue, "m") + T(-125, 39, "06.29", 23, blue, "m") + T(-125, 81, "08.15", 23, red2, "m") + stamp(66, 88, "已续借"));
-    book += grain2(-430, -277, 860, 538);
+    book += grain(-430, -277, 860, 538);
     let has = outcome === "fang";
     const tk = ticket2(0) + (has ? G(108, 89, sh(sheet(-134, -36, 268, 72, "#fff090") + mid(0, 8, "六排  1、2   靠过道", 21, blue, "h", 600) + tape(-77, -38, 6)), 4) : "");
-    const pocket = P("M62 25H322V79Q294 96 322 119V236H62Z", "#bd9061", "#93663c", 2) + P("M61 22H318V76Q290 93 318 116V232H61Z", "#d7b67c") + P("M309 30H71V222H308", "none", "#8e693b", 2, 'stroke-dasharray="5 6"') + grain2(76, 30, 210, 189) + fish(182, 129, 0.34, -7, 1, "#9c6737");
+    const pocket = P("M62 25H322V79Q294 96 322 119V236H62Z", "#bd9061", "#93663c", 2) + P("M61 22H318V76Q290 93 318 116V232H61Z", "#d7b67c") + P("M309 30H71V222H308", "none", "#8e693b", 2, 'stroke-dasharray="5 6"') + grain(76, 30, 210, 189) + fish(182, 129, 0.34, -7, 1, "#9c6737");
     art = G(800, 361, sh(book) + part("slot", part("stub", sh(tk)) + part("pocket", `<g transform="translate(0,50) scale(1 .77)">${pocket}</g>`)), -2);
     duration = 865;
     pose = (u, a, b) => {
@@ -3010,7 +3121,7 @@ function exhibit(id) {
     z += P(trail, "none", "#bf715d", 3, 'stroke-dasharray="9 9"');
     z += mid(-201, -82, "家", 22, blue, "h", 700) + T(138, -100, "江边电影院", 24, blue, "s", 800) + T(-181, 206, "南岸菜场", 25, blue, "s", 800) + mid(34, 35, "过　江　线", 25, blue, "s", 700);
     z += I(2, (i) => C(i ? 307 : -264, i ? -88 : -103, 9, red2, milk, 4)) + L(-472, 225, 944, gray) + T(-457, 253, "北岸区自行车队", 17, gray) + T(305, 255, "08    夏季版", 18, gray);
-    z += I(3, (i) => R2(-255 + i * 249, -281, 21, 562, "url(#exFold)")) + grain2(-492, -281, 984, 562);
+    z += I(3, (i) => R2(-255 + i * 249, -281, 21, 562, "url(#exFold)")) + grain(-492, -281, 984, 562);
     let cycle = C(-36, 0, 22, milk, blue, 5) + C(36, 0, 22, milk, blue, 5) + P("M-36 0L-14-29L-4 0H-36M-14-29H23L-4 0M36 0L19-42H33M-14-29L-20-37H-31", "none", red2, 5);
     z += P(trail, "none", red2, 5, 'id="ex_route" pathLength="1"') + part("cycle", G(0, -12, cycle, 0, 0.7));
     art = G(800, 355, sh(z + tape(-416, -267, -24) + tape(406, -271, 23)), -3);
@@ -3032,13 +3143,13 @@ function exhibit(id) {
     let pad = sheet(-408, -272, 816, 544, "#dfc092") + sheet(-405, -279, 810, 544, "#fff6dc");
     pad += I(18, (i) => G(-361 + i * 42, -259, C(0, 0, 6, gray) + P("M0 0q-7-44 2-40t7 20", "none", ink2, 6) + P("M0 0q-7-44 3-40", "none", "#c9b497", 2)));
     pad += T(-351, -168, "蓝鱼　／　草图", 23, blue, "h") + T(251, -168, "07.31", 21, gray, "m") + L(-352, -156, 700, "#ad9a765e");
-    pad += I(4, (i) => P(`M-326 ${-90 + 64 * i}h660`, "none", "#7493a141", 2)) + T(179, 219, "林夏", 27, blue, "h") + grain2(-405, -279, 810, 544);
+    pad += I(4, (i) => P(`M-326 ${-90 + 64 * i}h660`, "none", "#7493a141", 2)) + T(179, 219, "林夏", 27, blue, "h") + grain(-405, -279, 810, 544);
     const mask = '<defs><clipPath id="ex_paint"><path id="ex_sweep"/></clipPath><clipPath id="ex_page"><path id="ex_clean"/></clipPath></defs>';
     const inked = part("color", fish(-6, 30, 1.54, -7, 3), 'clip-path="url(#ex_paint)"');
     const faces = part("p0", fish(-6, 30, 1.54, -7, 0)) + part("p1", fish(-6, 30, 1.54, -7, 1)) + inked;
     let notes = I(4, (i) => part("word" + i, T(-351, 204, ["往左？", "尾巴再长点。", "靛蓝。", "好啦。"][i], 26, blue, "h")));
     let pen = R2(41, -13, 337, 26, blue) + R2(41, -13, 327, 7, "#537898") + R2(41, 6, 327, 7, "#102e45") + P("M0 0L42-13V13Z", "#e5bd84") + P("M0 0L15-5V5Z", blue) + R2(355, -13, 5, 26, "#d2a55d") + T(154, 5, "美 术 铅 笔   2 B", 13, milk);
-    art = G(800, 354, mask + sh(pad) + part("fig", faces + notes) + part("fresh", R2(-406, -226, 813, 486, "#fff6dc") + I(4, (i) => P(`M-326 ${-90 + 64 * i}h660`, "none", "#7493a141", 2)) + fish(-6, 30, 1.54, -7, 0) + T(-351, 204, "往左？", 26, blue, "h") + T(179, 219, "林夏", 27, blue, "h") + grain2(-405, -226, 810, 486), 'clip-path="url(#ex_page)"') + part("roll", R2(-405, 0, 810, 22, "#a3764944") + R2(-405, -21, 810, 40, "#dbb994") + R2(-405, -20, 810, 32, "#fcecc3") + R2(-405, -14, 810, 15, "#fff8df") + grain2(-405, -21, 810, 40)) + part("pen", sh(pen)), -3);
+    art = G(800, 354, mask + sh(pad) + part("fig", faces + notes) + part("fresh", R2(-406, -226, 813, 486, "#fff6dc") + I(4, (i) => P(`M-326 ${-90 + 64 * i}h660`, "none", "#7493a141", 2)) + fish(-6, 30, 1.54, -7, 0) + T(-351, 204, "往左？", 26, blue, "h") + T(179, 219, "林夏", 27, blue, "h") + grain(-405, -226, 810, 486), 'clip-path="url(#ex_page)"') + part("roll", R2(-405, 0, 810, 22, "#a3764944") + R2(-405, -21, 810, 40, "#dbb994") + R2(-405, -20, 810, 32, "#fcecc3") + R2(-405, -14, 810, 15, "#fff8df") + grain(-405, -21, 810, 40)) + part("pen", sh(pen)), -3);
     duration = 1300;
     let lines, rings;
     pose = (u, a, b) => {
@@ -3142,10 +3253,10 @@ function exhibit(id) {
   }
   if (id === "fridge") {
     let z = sheet(-238, -237, 476, 521, "#fae6ac") + R2(-239, -237, 477, 60, "#c65b3b") + mid(0, -196, "北 岸 副 食 店", 26, milk, "s", 800);
-    z += T(-184, -123, "下班顺路买", 34, blue, "h") + I(5, (i) => L(-199, -96 + i * 75, 398, "#96764e88", 1.5)) + grain2(-238, -237, 476, 521);
+    z += T(-184, -123, "下班顺路买", 34, blue, "h") + I(5, (i) => L(-199, -96 + i * 75, 398, "#96764e88", 1.5)) + grain(-238, -237, 476, 521);
     let pin = C(1, 6, 88, "#503c32") + C(0, 0, 88, "#2d6075", milk, 5) + C(0, 0, 77, "none", "#e4bf73", 3) + C(0, 0, 66, "#f6d99f") + fish(0, 4, 0.28, -11) + P("M-73-4Q-64-60-8-72Q-52-48-73-4", "#fff7d087");
     let check = I(4, (i) => clickable("list" + i, G(-185, -52 + i * 75, R2(-10, -37, 392, 67, "#ffffff01") + R2(0, -20, 27, 27, "none", 0, blue, 2) + T(59, 5, ["盐", "猫砂", "洗洁精", "橘子　两斤"][i], 30, blue, "h") + P("M-2 -14l13 15 28 -35M53-6L" + [102, 140, 158, 230][i] + "-14", "none", red2, 4, 'id="ex_check' + i + '" pathLength="1"'))));
-    let bill = sheet(-103, -206, 206, 412, "#f3ebd6") + mid(0, -148, "北岸菜场", 24, ink2, "s", 700) + L(-79, -125, 158, gray) + I(3, (i) => T(-79, -72 + i * 53, ["鸡蛋", "豆腐", "青菜"][i], 19, ink2) + T(16, -72 + i * 53, ["8.20", "2.00", "3.80"][i], 20, ink2, "m")) + L(-79, 60, 158, gray) + T(-79, 98, "合计   14.00", 19, ink2, "m") + I(35, (i) => R2(i * 4 - 70, 135, 1 + i % 3, 32, gray)) + grain2(-103, -206, 206, 412);
+    let bill = sheet(-103, -206, 206, 412, "#f3ebd6") + mid(0, -148, "北岸菜场", 24, ink2, "s", 700) + L(-79, -125, 158, gray) + I(3, (i) => T(-79, -72 + i * 53, ["鸡蛋", "豆腐", "青菜"][i], 19, ink2) + T(16, -72 + i * 53, ["8.20", "2.00", "3.80"][i], 20, ink2, "m")) + L(-79, 60, 158, gray) + T(-79, 98, "合计   14.00", 19, ink2, "m") + I(35, (i) => R2(i * 4 - 70, 135, 1 + i % 3, 32, gray)) + grain(-103, -206, 206, 412);
     art = G(810, 350, sh(G(236, -17, bill, 13)) + sh(G(-37, -9, z + check, -5)) + G(293, -187, C(0, 6, 41, gray) + C(0, 0, 41, red2, milk, 4) + mid(0, 8, "北", 30, milk, "s", 700)) + G(s.mx - 53, s.my - 186, sh(pin), -10, 1, 'id="exPin" data-ex="pin" class="exActive"'));
     duration = 540;
     pose = (u, a, b, k) => {
@@ -3345,6 +3456,8 @@ function exhibit(id) {
 .lsrow:before{content:"";position:absolute;inset:13% 83% 11% -4%;border:.13cqw solid transparent;border-radius:60% 48% 67% 39%;transform:rotate(-9deg)}
 .lsrow[aria-pressed=true]:before{border-color:#b34130a8}
 .lspaper .lshand{margin:2cqw 0 0;display:flex;gap:.75cqw;align-items:center;min-height:2.1cqw;letter-spacing:.08em;font:1.18cqw/1.45 "PingFang SC",sans-serif;color:#893826}
+.lsdesk .lspaper #lsaction:has(+ #playCat),.lsdesk .lspaper #playCat{display:inline-flex;font-size:max(12px,1.18cqw);min-height:28px}
+.lsdesk .lspaper #playCat{margin-left:1.5cqw}
 .lspaper button.lshand:hover{color:#b45134;text-decoration:underline;text-underline-offset:.32cqw}
 .lshand svg{width:1.23cqw;height:1.23cqw}
 .lsstation{width:100%;margin:1.7cqw 0 .7cqw}
@@ -3482,17 +3595,30 @@ ${bolt(47, 509)}${bolt(264, 509)}
     const list = tape ? [["北岸", 21.6, "room"], ["南岸", 20.9, "together"]] : cat ? [["橘子", 4.7, "purr"]] : [["江堤上的自行车", 6.5, "bike"], ["橘子打呼噜", 7, "purr"], ["北岸，窗边", 6.2, "train"]];
     if (mic && outcome) list.push(["窗外和听筒里", 13.3, "double"]);
     let index = Math.min(list.length - 1, (tape ? keeps.lsTape : mic ? keeps.lsMic : 0) || 0), playing = false, started = 0, ended = false, frame2 = 0, ctx = (_b = (_a = window.Foley) == null ? void 0 : _a.context) == null ? void 0 : _b.call(_a), master, voices = [], pos = 0, pet2 = 0;
-    const grain2 = document.createElement("canvas");
-    grain2.width = grain2.height = 116;
-    let gc2 = grain2.getContext("2d"), pixels2 = gc2.createImageData(116, 116);
+    const grain = document.createElement("canvas");
+    grain.width = grain.height = 116;
+    let gc = grain.getContext("2d"), pixels2 = gc.createImageData(116, 116);
     for (let i = 0; i < pixels2.data.length; i += 4) pixels2.data.set([20, 13, 14, 255 * Math.random()], i);
-    gc2.putImageData(pixels2, 0, 0);
+    gc.putImageData(pixels2, 0, 0);
     const art = cat ? '<span class="lsphoto"><canvas id="lscat" width="625" height="625"></canvas></span><span class="lstitle">橘子<i>14 : 36</i></span>' : tape ? deck() : recorder();
     const title = cat ? "睡着了。" : tape ? "过江线" : "声音簿";
     const note = cat ? "橘子睡午觉的时候，<br>得拿爪子压着点儿什么。<br><br>今天是我的磁带。" : tape ? "林夏　／　自录带" : "林夏　／　夏天";
     const rows = cat ? "" : "<div>" + list.map(([s, d], i) => '<button class="lsrow" data-i="' + i + '"><i>' + (tape ? "AB"[i] : "0" + (i + 1)) + "</i>　<b>" + s + "</b><time>" + clock(d) + "</time><em></em></button>").join("") + "</div>";
     parent.innerHTML = "<style>" + css + '</style><div class="lsdesk" data-play="false"><button type="button" id="lsdevice" class="lsobject ' + (cat ? "lsstill" : mic ? "lsmic" : "lstape") + '">' + art + '</button><section class="lspaper"><small>' + (cat ? "6 月　·　午后" : tape ? "C–60　 /　 STEREO" : "PCM　 /　 24 kHz") + "</small><h2>" + title + '</h2><p class="' + (cat ? "lswords" : "lsmeta") + '">' + note + "</p>" + rows + (tape ? sketch : "") + '<button class="lshand" id="lsaction"></button></section></div>';
     const box = parent.querySelector(".lsdesk"), device = $("lsdevice"), action2 = $("lsaction"), buttons = Array.from(box.querySelectorAll(".lsrow"));
+    if (cat) {
+      const run = document.createElement("button");
+      run.type = "button";
+      run.id = "playCat";
+      run.className = "lshand";
+      run.textContent = "逗它跑一圈";
+      action2.insertAdjacentElement("afterend", run);
+      run.onclick = () => {
+        closeObject();
+        orange.call();
+      };
+      $("closeThing").textContent = "×　轻轻放下";
+    }
     let waves = [], patIndex = -1;
     function trace() {
       if (!mic || patIndex === index) return;
@@ -3511,7 +3637,7 @@ ${bolt(47, 509)}${bolt(264, 509)}
       waves = waves.map((y) => Math.pow(y / scale2, 0.7) * 22);
       patIndex = index;
     }
-    box.style.setProperty("--lsgrain", "url(" + grain2.toDataURL() + ")");
+    box.style.setProperty("--lsgrain", "url(" + grain.toDataURL() + ")");
     if (cat) {
       let c2 = $("lscat"), a = $("bg-cards"), paint = () => {
         if (c2.isConnected) c2.getContext("2d").drawImage(a, a.naturalWidth / 2 + 1, 1, a.naturalWidth / 2 - 2, a.naturalHeight / 2 - 2, 0, 0, 625, 625);
@@ -3740,6 +3866,7 @@ const spots = [
 const byId = (id) => spots.find((s) => s.id === id);
 function itemAt(x, y) {
   var _a;
+  if (orange.hit(x, y)) return "cat";
   let looseHit = nearestLoose(x, y);
   if ((looseHit == null ? void 0 : looseHit.place) === "地板") return looseHit.id;
   let cold = coldHit(x, y);
@@ -3791,6 +3918,7 @@ function markSteps() {
   let m = "";
   if (chilly()) m = crisperOpen && t - vegAt < 4 ? "妈把葱根包在湿纸巾里了。" : doors.cold.target ? "看看蓝边饭盒　　·　　点门边合上冰箱" : "拆一支冰棍　　·　　点门边合上冰箱";
   else if ((active == null ? void 0 : active.id) === "cold" || (active == null ? void 0 : active.id) === "freeze") m = "拉开冰箱门";
+  else if ((active == null ? void 0 : active.id) === "cat") m = orange.away ? "点橘子叫它回来" : "摸摸橘子　·　也可以逗它跑一圈";
   else if ((active == null ? void 0 : active.id) === "chair") m = "点一下推开或归位　·　左右拖动也可以";
   else if ((active == null ? void 0 : active.id) === "lamp") m = "点一下开关灯　·　轻轻拨动灯罩";
   else if (active && movable(active.id)) m = "点一下查看　　·　　按住拖动换个位置";
@@ -3805,6 +3933,13 @@ function markSteps() {
 function goItem(id) {
   let s = byId(id);
   if (!s || !showing(s) || phase !== "intro" || viewing || moving || t < inputLock) return;
+  if (id === "cat" && orange.away) {
+    orange.call();
+    hoverItem = selectItem = "";
+    mark("");
+    lastClick = t;
+    return;
+  }
   if (handleCold(id)) return;
   if (["chair", "lamp", "bulbs", "curtain"].includes(id)) {
     shutCold();
@@ -3871,7 +4006,10 @@ function openObject(id) {
   hoverItem = selectItem = "";
   Foley.ring(false);
   Foley.clink("near", 0.08);
-  if (id === "leftovers") insideDish();
+  if (id === "cassette") {
+    Score.fade(0.36);
+    listenObject("tape");
+  } else if (id === "leftovers") insideDish();
   else if (id === "pops") icePop();
   else if (stripIDs.includes(id)) discoveredObject(id);
   else if (["mic", "tape", "cat"].includes(id)) {
@@ -4397,12 +4535,11 @@ function windowsOutside() {
   function layerCrop(x, y, w, h, mask) {
     S();
     c.clip(new Path2D(mask));
-    let z = 1.235 + min(0.1, (camera.z - 1) * 0.37);
+    let z = 1.19 + min(0.076, (camera.z - 1) * 0.3);
     tr(x + w / 2 + dx * 0.56 + sin(0.42 * t) * 1.65, y + h / 2 + dy * 0.46);
     scale(z);
     tr(-x - w / 2, -y - h / 2);
     c.drawImage(scene, 0, 0, W, H);
-    rect("#ffe7870c", x, y, w, h);
     R();
   }
   layerCrop(624, 231, 154, 245, "M629 231H777V398H669V473H611L622 319Z");
@@ -4426,6 +4563,8 @@ spots.push(...[
   ["liner", "磁带内页", 203, 510, 84, 41, 266]
 ].map(([id, name, x, y, w, h, stop]) => ({ id, name, x, y, w, h, stop })));
 function showing(s) {
+  if (s.id === "cassette") return orange.away;
+  if (s.id === "cat") return true;
   const flag = coldVisible(s);
   if (flag != null) return flag;
   let cover = findings[s.id];
@@ -4786,7 +4925,7 @@ function discoveredObject(id) {
     g.putImageData(px, 0, 0);
     discoveredObject.stock = cr.toDataURL();
   }
-  const grain2 = (x, y, w, h) => R2(x, y, w, h, "url(#stPaper)");
+  const grain = (x, y, w, h) => R2(x, y, w, h, "url(#stPaper)");
   const sh = (z) => `<g class="stShadow">${z}</g>`;
   const sheet = (x, y, w, h, f = paper) => R2(x + 3, y + 4, w, h, "#86735f") + R2(x, y, w, h, f) + R2(x, y, w, h, "url(#stAge)");
   const tape = (x, y, a) => G(x, y, P("M-84 -21H84l-5 9 6 6-6 8 6 8-6 5 3 7H-84l5-6-6-7 5-9-4-7 5-6Z", "#e2ca8eac") + I(11, (i) => P(`M${i * 14 - 78} -19l4 39`, "none", "#f9e7bf44", 4)), a);
@@ -4834,13 +4973,13 @@ function discoveredObject(id) {
   let art = "", pose = () => {
   }, duration = 820;
   if (id === "stub") {
-    const print = R2(-298, -282, 596, 576, "#faf5e6") + `<svg x="-275" y="-257" width="550" height="485" style="width:550px;height:485px" viewBox="4 635 617 544" overflow="hidden"><image id="st_photo" width="1254" height="1254"/></svg>` + T(-263, 270, "北岸　八月三日", 23, gray, "h") + T(154, 268, "08.03", 23, gray, "m") + grain2(-298, -282, 596, 576);
+    const print = R2(-298, -282, 596, 576, "#faf5e6") + `<svg x="-275" y="-257" width="550" height="485" style="width:550px;height:485px" viewBox="4 635 617 544" overflow="hidden"><image id="st_photo" width="1254" height="1254"/></svg>` + T(-263, 270, "北岸　八月三日", 23, gray, "h") + T(154, 268, "08.03", 23, gray, "m") + grain(-298, -282, 596, 576);
     let cut = -21, split = "M-21 -282l3 88 -5 161 6 132 -4 195";
     let masks = `<defs><clipPath id="st_cropL">${P(split + "H-298V-282Z", ink2)}</clipPath><clipPath id="st_cropR">${P(split + "H298V-282Z", ink2)}</clipPath><g id="st_all">${print}</g></defs>`;
     let front = '<use href="#st_all"/>';
     let rear = R2(-298, -282, 596, 576, "#f9eed7") + R2(-298, -282, 596, 576, pageTint) + ruled(-255, -109, 510, 6, 55);
-    rear += part("words", list(-237, -117, ["妈说，别笑啊。", "刚数到二，她自己先笑了。", "", "多洗的那张，", "她夹在公交卡套里了。"], 31, blue, 55)) + stamp(175, 215, "加印一张") + grain2(-298, -282, 596, 576);
-    let right = part("rFront", front, 'clip-path="url(#st_cropR)"') + part("rBack", R2(-21, -282, 319, 576, paper) + R2(-21, -282, 319, 576, pageTint) + G(137, 0, stamp(0, -140, "北岸彩扩") + I(34, (i) => R2(-98 + i * 6, 174, 2 + i % 3, 37, gray)) + mid(0, 229, "4R   N N N    08.03", 17, gray, "m")) + grain2(-21, -282, 319, 576));
+    rear += part("words", list(-237, -117, ["妈说，别笑啊。", "刚数到二，她自己先笑了。", "", "多洗的那张，", "她夹在公交卡套里了。"], 31, blue, 55)) + stamp(175, 215, "加印一张") + grain(-298, -282, 596, 576);
+    let right = part("rFront", front, 'clip-path="url(#st_cropR)"') + part("rBack", R2(-21, -282, 319, 576, paper) + R2(-21, -282, 319, 576, pageTint) + G(137, 0, stamp(0, -140, "北岸彩扩") + I(34, (i) => R2(-98 + i * 6, 174, 2 + i % 3, 37, gray)) + mid(0, 229, "4R   N N N    08.03", 17, gray, "m")) + grain(-21, -282, 319, 576));
     let pair = part("pair", part("left", sh(part("mom", front + P(split, "none", "#917b68", 1.5), 'clip-path="url(#st_cropL)"'))) + part("right", sh(right)) + P(split, "none", "#57442e54", 1.3, 'id="st_split"'));
     art = G(800, 350, masks + part("roll", pair + part("rear", sh(rear + tape(0, -241, 87) + tape(0, 206, 90)))), -3);
     pose = (u, a, b) => {
@@ -4864,7 +5003,7 @@ function discoveredObject(id) {
       z += I(8, (i) => ripple2("#c7dabd", -186 + i % 2 * 39, 67 + i * 10, 4, 84));
       z += I(8, (i) => R2(-192 + i * 49, 20, 42, 35, milk, 3) + R2(-188 + i * 49, 25, 33, 14, blue, 2));
       z += I(4, (i) => R2(-165 + i * 95, 56, 7, 77, "#142a3d")) + L(-192, 54, 384, ink2, 6) + R2(-192, 156, 384, 78, blue);
-      z += T(-144, 207, "北岸    /    南岸", 23, milk, "s", 600) + T(87, 207, "C60", 25, milk, "m", 600) + grain2(-192, -253, 384, 506);
+      z += T(-144, 207, "北岸    /    南岸", 23, milk, "s", 600) + T(87, 207, "C60", 25, milk, "m", 600) + grain(-192, -253, 384, 506);
       return z;
     }, page2 = function(side) {
       let accent = side ? red2 : blue;
@@ -4872,17 +5011,17 @@ function discoveredObject(id) {
       z += mid(-121, -165, side ? "B" : "A", 53, milk, "m", 700) + T(-63, -164, side ? "南岸" : "北岸", 37, accent, "s", 700) + T(84, -175, "30 min", 17, accent, "m", 600);
       z += L(-155, -126, 309, accent, 3) + ruled(-155, -59, 310, 6, 52);
       z += list(-146, -66, side ? ["06.24　南岸", "出站口卖栀子花的阿姨", "下班的人出站", "", "19:08　手机录的", "没发出去。"] : ["06.17　家里", "水龙头滴水", "橘子打呼噜", "", "06.20　桥下", "自行车铃，太近了。"], 24, blue, 52);
-      return z + grain2(-190, -253, 380, 506);
+      return z + grain(-190, -253, 380, 506);
     };
     var scenic = scenic2, page = page2;
-    let middle = R2(-41, -253, 82, 506, "#d9b36f") + R2(-41, -253, 82, 506, "url(#stFold)") + G(0, 0, mid(0, 9, "过 江 线　　林 夏　　06", 26, blue, "s", 700), 90) + grain2(-41, -253, 82, 506);
+    let middle = R2(-41, -253, 82, 506, "#d9b36f") + R2(-41, -253, 82, 506, "url(#stFold)") + G(0, 0, mid(0, 9, "过 江 线　　林 夏　　06", 26, blue, "s", 700), 90) + grain(-41, -253, 82, 506);
     let soundNote = sheet(-192, -253, 384, 506, "#ebd7aa") + T(-147, -161, "06.24　　19:08", 26, blue, "m", 600) + L(-151, -125, 300, red2, 2);
     soundNote += I(52, (i) => {
       let d = 3 + Math.pow(Math.sin(i * 0.19), 2) * (18 + 14 * Math.sin(i * 3.4));
       return R2(-151 + i * 5.8, -57 - d, 3.4, d * 2, blue, 2);
     });
-    soundNote += T(79, 7, "00:09", 22, gray, "m") + list(-150, 81, ["“我今天也到南岸了。", "　你吃饭了没？”"], 28, blue, 53) + grain2(-192, -253, 384, 506);
-    const patch = R2(-171, -77, 342, 154, "#f9dc94") + T(-136, -6, "空白", 34, gray, "h") + T(-18, 42, "可以重录。", 24, gray, "h") + grain2(-171, -77, 342, 154) + tape(0, -76, 1);
+    soundNote += T(79, 7, "00:09", 22, gray, "m") + list(-150, 81, ["“我今天也到南岸了。", "　你吃饭了没？”"], 28, blue, 53) + grain(-192, -253, 384, 506);
+    const patch = R2(-171, -77, 342, 154, "#f9dc94") + T(-136, -6, "空白", 34, gray, "h") + T(-18, 42, "可以重录。", 24, gray, "h") + grain(-171, -77, 342, 154) + tape(0, -76, 1);
     let face = G(-232, 0, scenic2()) + middle + G(231, 0, page2(0));
     let back = G(-232, 0, page2(1)) + middle + G(231, 0, soundNote) + part("patch", sh(patch));
     art = G(800, 356, part("flip", sh(part("front", part("cover", scenic2()) + part("wing", middle + G(231, 0, page2(0)))) + part("back", back))), -3);
@@ -4915,12 +5054,12 @@ function discoveredObject(id) {
         z += C(-183, 181, 179, "#c4964936", "#ad76343b", 7) + C(-183, 181, 171, "#f8edc840", "#96713e3d", 2) + R2(-356, 141, 523, 78, "#eee1b6a0");
         z = `<svg x="-408" y="-247" width="816" height="494" style="width:816px;height:494px" viewBox="-408 -247 816 494" overflow="hidden">${z}</svg>`;
       }
-      return z + grain2(-408, -247, 816, 494);
+      return z + grain(-408, -247, 816, 494);
     };
     var receipt = receipt2;
     const note = list(-206, -57, ["老婆，", "小满我接回家了。", "下班别再去宠物店了。", "　　　　　　　遥"], 34, "#494638", 64);
     let trace = I(231, (i) => P(`M${-243 + i * 2.42} ${-93 - 12 * Math.sin(i * 0.51) - 6 * Math.cos(i * 4)}q-13 88 ${-48 + 7 * Math.sin(i * 1.73)} ${247 + 14 * Math.sin(i * 3.4) + 5 * Math.cos(i)}`, "none", i % 3 ? "#615a492b" : "#48332525", 4.8));
-    let rear = sheet(-408, -247, 816, 494, "#d8dfc8") + I(16, (i) => C(-390, -216 + i * 29, 7, "#766859") + C(389, -216 + i * 29, 7, "#766859")) + G(0, 0, note, 0, 1, 'opacity=".074"') + grain2(-408, -247, 816, 494);
+    let rear = sheet(-408, -247, 816, 494, "#d8dfc8") + I(16, (i) => C(-390, -216 + i * 29, 7, "#766859") + C(389, -216 + i * 29, 7, "#766859")) + G(0, 0, note, 0, 1, 'opacity=".074"') + grain(-408, -247, 816, 494);
     rear += part("rub", trace + note, 'clip-path="url(#st_scratch)"');
     const pen = P("M0 0L31-10H320V10H31Z", "#c26c39", "#6f422d", 2) + P("M0 0L33-10V10Z", "#f0bd77") + P("M0 0L12-4V4Z", ink2) + L(34, -6, 284, "#f6ab61", 5) + R2(297, -10, 12, 20, "#bb965f");
     art = G(800, 354, `<defs><clipPath id="st_scratch"><path id="st_mark"/></clipPath></defs>` + part("first", sh(receipt2(false))) + part("copy", sh(part("obv", receipt2(true)) + part("rev", rear))) + part("pen", sh(pen)), -3);
@@ -4944,15 +5083,15 @@ function discoveredObject(id) {
     const env = sheet(-373, -214, 746, 428, "#ddb376");
     let addr = env + I(6, (i) => R2(-315 + i * 51, -168, 38, 45, "none", 0, red2, 2)) + T(-290, -35, "北岸区电影放映站", 33, blue, "h") + T(-135, 62, "美工　林夏　收", 39, blue, "h") + L(-293, -16, 446, gray) + L(-145, 85, 418, gray);
     addr += G(256, -127, R2(-68, -65, 136, 130, milk, 0, gray, 5) + R2(-57, -54, 114, 109, sky) + C(0, -5, 46, "#eddbad") + ticketFish(0, 5, 0.45), 4) + chops(177, -119, ink2);
-    addr += T(116, 171, "门卫转交", 27, gray, "h") + grain2(-373, -214, 746, 428);
+    addr += T(116, 171, "门卫转交", 27, gray, "h") + grain(-373, -214, 746, 428);
     const under = env + P("M-370-206H370V120H-370Z", "#a27346");
-    const top = P("M-373-202L-30 24Q0 41 30 24L373-202V214H-373Z", "#dfb779", gray, 1.4) + P("M-371 213L-62-4Q0-38 62-4L373 214Z", "#dfb477", gray, 1.8) + grain2(-373, -206, 746, 420);
+    const top = P("M-373-202L-30 24Q0 41 30 24L373-202V214H-373Z", "#dfb779", gray, 1.4) + P("M-371 213L-62-4Q0-38 62-4L373 214Z", "#dfb477", gray, 1.8) + grain(-373, -206, 746, 420);
     const flap = P("M-373 0H373L21 234Q0 246-21 234Z", "#e6bf80", gray, 1.5) + P("M-335 12H335L14 218Q0 228-14 218Z", "#d8a467") + P("M-312 11H312L14 197Q0 207-14 197Z", "#e6bf80") + C(0, 192, 27, red2, milk, 1.8) + mid(0, 200, "吴", 22, milk, "s", 700);
     let letter = sheet(-286, -285, 572, 570, "#fff5d8") + L(-255, -243, 509, red2, 2) + L(-255, -237, 509, red2) + ruled(-254, -168, 508, 7, 50, "#bf593b66");
     letter += list(-224, -178, ["林师傅：", "　门口那张蓝鱼，我外孙女", "天天要去看。她说鱼只吐了", "三个泡泡，她四岁，得有四个。", "　换海报的时候，能不能给她", "留一张？", "　　　　　门口看车的老吴"], 28, blue, 50);
-    letter += L(-286, -8, 572, "#76543724", 6) + L(-286, -2, 572, "#fffbe8", 3) + ticketFish(79, 217, 0.96) + grain2(-286, -285, 572, 570);
+    letter += L(-286, -8, 572, "#76543724", 6) + L(-286, -2, 572, "#fffbe8", 3) + ticketFish(79, 217, 0.96) + grain(-286, -285, 572, 570);
     const extraRing = `<circle id="st_bubble" cx="-40" cy="143" r="10" fill="none" stroke="${blue}" stroke-width="3" pathLength="1"/>`;
-    const reply = part("reply", sh(R2(-106, -45, 212, 90, "#ffe58a") + grain2(-106, -45, 212, 90) + mid(0, 16, "老吴　留一张", 26, ink2, "h") + tape(-6, -44, 1)));
+    const reply = part("reply", sh(R2(-106, -45, 212, 90, "#ffe58a") + grain(-106, -45, 212, 90) + mid(0, 16, "老吴　留一张", 26, ink2, "h") + tape(-6, -44, 1)));
     const pen = P("M0 0L38 -12H287Q304 0 287 12H38Z", blue) + P("M0 0L35-10V10Z", "#d5b176") + P("M0 0L10 -4V4Z", blue) + L(50, -8, 230, "#658dac", 5) + R2(250, -12, 10, 24, "#cfb66a");
     let sheetGroup = part("letter", sh(letter + extraRing));
     art = G(800, 358, part("turn", part("front", sh(addr)) + part("back", part("envBack", sh(under)) + part("lid", sh(flap)) + sheetGroup + part("open", sh(top)) + part("shut", sh(flap)))) + reply + part("nib", sh(pen)), -2);
@@ -4992,18 +5131,18 @@ function discoveredObject(id) {
       return R2(-40, -40, 80, 80, "#add7ce", 5) + C(15, -17, 12, "#fff2b3") + R2(-40, -3, 80, 43, blue, 3) + ripple2(sky, -36, 11, 2, 39) + ripple2(sky, -36, 26, 2, 39) + (i ? P("M-26-10L-12-20V-6Z", "#fff4cb") + L(-30, -6, 25, milk, 2) : "");
     }, page2 = function(left) {
       let side = left ? -210 : 210;
-      return G(side, 0, sheet(-209, -263, 416, 526, "#faebc8") + ruled(-184, -148, 366, 8, 51, "#4c8a915c") + L(-185, -209, 366, red2, 1.8) + T(-176, -222, left ? "六月　／　遇见" : "六月　／　续", 22, red2, "s", 700) + grain2(-209, -263, 416, 526));
+      return G(side, 0, sheet(-209, -263, 416, 526, "#faebc8") + ruled(-184, -148, 366, 8, 51, "#4c8a915c") + L(-185, -209, 366, red2, 1.8) + T(-176, -222, left ? "六月　／　遇见" : "六月　／　续", 22, red2, "s", 700) + grain(-209, -263, 416, 526));
     };
     var sea = sea2, page = page2;
-    const cover = R2(-219, -274, 438, 548, "#1f3f42", 13, ink2, 4) + R2(-208, -265, 418, 529, "#355952", 11, "#b9b48a", 1.5) + I(18, (i) => L(-177, -242 + i * 29, 357, "#5972694a", 2)) + R2(-143, -182, 286, 139, paper, 4) + R2(-135, -174, 270, 123, "none", 1, red2, 2) + mid(0, -118, "随手记", 38, blue, "h", 600, 10) + mid(0, -72, "林夏　　六月", 19, ink2, "h") + R2(151, -273, 16, 547, "#963428") + R2(151, -273, 4, 547, "#bf5b43") + grain2(-219, -274, 438, 548);
+    const cover = R2(-219, -274, 438, 548, "#1f3f42", 13, ink2, 4) + R2(-208, -265, 418, 529, "#355952", 11, "#b9b48a", 1.5) + I(18, (i) => L(-177, -242 + i * 29, 357, "#5972694a", 2)) + R2(-143, -182, 286, 139, paper, 4) + R2(-135, -174, 270, 123, "none", 1, red2, 2) + mid(0, -118, "随手记", 38, blue, "h", 600, 10) + mid(0, -72, "林夏　　六月", 19, ink2, "h") + R2(151, -273, 16, 547, "#963428") + R2(151, -273, 4, 547, "#bf5b43") + grain(-219, -274, 438, 548);
     let first2 = G(-211, -48, mid(0, -118, "六　月", 41, blue, "h") + ticketFish(-5, 4, 1.02) + P("M-119 82Q-54 44 23 71T114 70", "none", sky, 3) + mid(0, 201, "周四下午去拿样纸", 23, gray, "h"));
     let notes = list(46, -159, ["6.8　　阿志", "养了只狗，叫饭团。", "怕打雷。", "", "6.9　　大川", "在南岸上班。", "周一休息。"], 27, blue, 51);
     let second = G(-210, 0, list(-168, -156, ["6.11　　昨晚打雷", "我问大川：", "“饭团没吓着吧？”", "", "他说：", "“我没养狗啊。”"], 27, blue, 51));
     second += list(38, -155, ["过了一会儿，他问：", "“你们书店周一开吗？”", "", "我说我在电影院。"], 27, blue, 51);
     second += G(113, 107, sea2(0)) + G(294, 107, sea2(1)) + mid(113, 178, "阿志", 23, gray, "h") + mid(294, 178, "大川", 23, gray, "h") + mid(208, 231, "俩人头像都是海。", 26, blue, "h");
     let pair = R2(-434, -277, 868, 555, "#244742", 12, ink2, 3) + R2(-425, -270, 850, 543, "#a58665", 7) + page2(true) + page2(false);
-    let memo = sheet(-172, -85, 344, 170, "#fce096") + list(-138, -12, ["阿志　→　饭团", "大川　→　周一"], 28, blue, 53) + tape(0, -82, 2) + grain2(-172, -85, 344, 170);
-    art = G(800, 353, sh(part("open", pair + part("first", first2 + notes) + part("second", second) + R2(-33, -263, 66, 526, "url(#stFold)"))) + part("turn", sh(part("cover", cover) + part("other", R2(-209, -263, 418, 526, paper) + ruled(-180, -148, 361, 8, 51) + grain2(-209, -263, 418, 526)))) + part("patch", sh(memo)), -4);
+    let memo = sheet(-172, -85, 344, 170, "#fce096") + list(-138, -12, ["阿志　→　饭团", "大川　→　周一"], 28, blue, 53) + tape(0, -82, 2) + grain(-172, -85, 344, 170);
+    art = G(800, 353, sh(part("open", pair + part("first", first2 + notes) + part("second", second) + R2(-33, -263, 66, 526, "url(#stFold)"))) + part("turn", sh(part("cover", cover) + part("other", R2(-209, -263, 418, 526, paper) + ruled(-180, -148, 361, 8, 51) + grain(-209, -263, 418, 526)))) + part("patch", sh(memo)), -4);
     pose = (u, a, b) => {
       let q = turns(+(a !== 0), +(b !== 0), a === 3 ? ease2(u, 0.22, 1) : u);
       let turn2 = turns(+(a >= 2), +(b >= 2), a === 3 ? ease2(u, 0, 0.45) : u);
@@ -5265,14 +5404,14 @@ function platform() {
         }
       }, rub2 = function(at2, length, cut, amp, pitch = 0, fall = 0) {
         const n = Math.round(length * rate), start = Math.round(at2 * rate);
-        let a = 0, b = 0, phase2 = 0, grain2 = 0;
+        let a = 0, b = 0, phase2 = 0, grain = 0;
         for (let i = 0; i < n; i++) {
           const f = i / n, s = Math.sin(Math.PI * f), w = random();
           a += cut * (w - a);
           b += 0.055 * (a - b);
-          grain2 += 9e-3 * (w - grain2);
-          phase2 += tau * (pitch + fall * f + 8 * Math.sin(13 * f) + 170 * grain2) / rate;
-          let slip = pitch ? (0.14 + grain2) * Math.sin(phase2) + 0.041 * Math.sin(phase2 * 1.98) : 0;
+          grain += 9e-3 * (w - grain);
+          phase2 += tau * (pitch + fall * f + 8 * Math.sin(13 * f) + 170 * grain) / rate;
+          let slip = pitch ? (0.14 + grain) * Math.sin(phase2) + 0.041 * Math.sin(phase2 * 1.98) : 0;
           data[start + i] += (a - b + slip) * amp * s * s;
         }
       }, switchAt2 = function(at2) {
@@ -5402,7 +5541,7 @@ function insideDish() {
     g.putImageData(px, 0, 0);
     insideDish.stock = cr.toDataURL();
   }
-  const grain2 = (x, y, w, h) => R2(x, y, w, h, "url(#lnPaper)");
+  const grain = (x, y, w, h) => R2(x, y, w, h, "url(#lnPaper)");
   const sh = (z) => `<g class="lnShadow">${z}</g>`;
   const sheet = (x, y, w, h, f = paper) => R2(x + 3, y + 4, w, h, "#86735f") + R2(x, y, w, h, f) + R2(x, y, w, h, "url(#lnAge)");
   const tape = (x, y, a) => G(x, y, P("M-84 -21H84l-5 9 6 6-6 8 6 8-6 5 3 7H-84l5-6-6-7 5-9-4-7 5-6Z", "#e2ca8eac") + I(11, (i) => P(`M${i * 14 - 78} -19l4 39`, "none", "#f9e7bf44", 4)), a);
@@ -5465,7 +5604,7 @@ function insideDish() {
   lid += R2(-319, -179, 638, 358, "none", 44, "#6b91a3", 2) + sprig(-179, 131, 18) + sprig(167, -117, 185) + ticketFish(-12, 8, 1.93);
   lid += P("M-345-110Q-344-207-237-210H41L-78-194H-246Q-309-192-345-110Z", "#fffef0") + P("M-304 68L-57-173H30L-202 63Z", "#fff6da41");
   lid += P("M228 230L236 221L252 225L267 216L272 229L260 244H245Z", "#563c31") + P("M244 232L250 226L264 230L255 236Z", "#ae7051");
-  lid += G(-242, -144, R2(-75, -29, 150, 58, "#ddd6a5") + grain2(-75, -29, 150, 58) + mid(0, 10, "林　夏", 27, blue, "h"), -6);
+  lid += G(-242, -144, R2(-75, -29, 150, 58, "#ddd6a5") + grain(-75, -29, 150, 58) + mid(0, 10, "林　夏", 27, blue, "h"), -6);
   let tub = G(0, 28, rounded(760, 477, nav, 85)) + G(0, 19, rounded(760, 477, base, 81)) + rim2(758, 476) + rounded(715, 430, base, 66, gray, 2) + rounded(674, 391, syrup, 59, "#9d5730", 4);
   tub += P("M-305-120Q-278-172-156-169T65-171T291-125", "none", "#fff39a", 7);
   let roots = [[-212, -82, -14, 1.06], [-49, -98, 18, 1.04], [119, -102, -17, 0.94], [227, -26, 7, 1.05], [179, 79, 2, 1.02], [-221, 74, -30, 0.94], [-112, 58, 5, 1.12]];
@@ -5474,8 +5613,8 @@ function insideDish() {
   });
   tub += I(34, (i) => star(i * 79 % 618 - 310, i * 119 % 315 - 155, 0.43 + i % 5 * 0.08, 20 * i));
   let plate = C(0, 7, 160, "#544b41") + C(0, 0, 161, enamel, nav, 6) + C(0, 0, 143, "none", cobalt, 4) + C(0, 0, 121, "url(#lnBowl)") + C(0, 2, 108, "#fff2d3") + I(12, (i) => G(0, 0, P("M-17-135Q0-125 17-135Q3-130-17-135Z", nav) + C(1, -132, 3, nav), 30 * i)) + C(-7, 8, 91, "#b655203a");
-  let receipt = sheet(-178, -221, 356, 442, "#faeed4") + mid(0, -150, "北岸藕铺", 36, ink2, "s", 700) + mid(0, -107, "桥 西 路 ５ 号", 21, gray, "s") + L(-141, -77, 282, gray, 2) + T(-144, -24, "桂花糯米藕", 26, ink2, "a") + T(-141, 26, "0.250 kg", 24, ink2, "m") + T(61, 26, "12.00", 23, ink2, "m") + L(-141, 58, 282, gray) + T(-139, 107, "实收", 25, ink2, "a") + T(35, 107, "¥ 12.00", 25, ink2, "m", 600) + I(39, (i) => R2(-139 + i * 5, 142, 1 + i % 3, 38, gray)) + stamp(82, 162, "已收款") + grain2(-178, -221, 356, 442);
-  let message = sheet(-178, -221, 356, 442, "#fff3d3") + ruled(-149, -119, 298, 6, 52) + list(-139, -126, ["夏夏，", "这回可别光把米", "抠了吃。", "", "藕也要吃。", "　　　　妈"], 29, blue, 52) + grain2(-178, -221, 356, 442);
+  let receipt = sheet(-178, -221, 356, 442, "#faeed4") + mid(0, -150, "北岸藕铺", 36, ink2, "s", 700) + mid(0, -107, "桥 西 路 ５ 号", 21, gray, "s") + L(-141, -77, 282, gray, 2) + T(-144, -24, "桂花糯米藕", 26, ink2, "a") + T(-141, 26, "0.250 kg", 24, ink2, "m") + T(61, 26, "12.00", 23, ink2, "m") + L(-141, 58, 282, gray) + T(-139, 107, "实收", 25, ink2, "a") + T(35, 107, "¥ 12.00", 25, ink2, "m", 600) + I(39, (i) => R2(-139 + i * 5, 142, 1 + i % 3, 38, gray)) + stamp(82, 162, "已收款") + grain(-178, -221, 356, 442);
+  let message = sheet(-178, -221, 356, 442, "#fff3d3") + ruled(-149, -119, 298, 6, 52) + list(-139, -126, ["夏夏，", "这回可别光把米", "抠了吃。", "", "藕也要吃。", "　　　　妈"], 29, blue, 52) + grain(-178, -221, 356, 442);
   const chop = P("M0 0L10 -3L421 -12Q433-11 428 5L18 5Q-1 5 0 0Z", "#995028", "#523021", 2) + P("M4 0L417-10V-6Z", "#e8b879") + R2(359, -10, 10, 15, nav) + R2(374, -10, 3, 15, milk);
   const sticks = G(0, -11, chop, -2) + G(0, 11, chop, 3);
   let art = part("box", sh(tub)) + part("plate", sh(plate)) + part("piece", lotus(17, true)) + part("lid", sh(lid)) + part("paper", sh(part("a", receipt) + part("b", message))) + part("stick", sh(sticks)) + part("pick", sh(grainOfRice(0, 0, 33)));
@@ -5986,6 +6125,385 @@ function drawCold() {
   door(doors.cold, "cold");
 }
 ;
+function drawTabby(x, y, dir, cycle, pose, phase2, t2) {
+  const ink2 = "#713728", dark2 = "#a94e24", gold = "#ffcf83", white = "#fff1cd";
+  const run = pose === "run", leap = pose === "leap", sit = pose === "sit", q = cl(phase2 || 0);
+  const ramp = (a, b) => ease((q - a) / (b - a)), air = leap ? ramp(0, 0.24) * (1 - ramp(0.72, 1)) : 0;
+  const crouch = leap ? 1 - air : pose === "stand" ? 1 - q : 0;
+  const stride2 = cycle || 0, ext = run ? cos(stride2 + 0.59) : 0, bob = run ? sin(2 * stride2 - 0.5) : 0;
+  const pitch = leap ? air * (2 * q - 1) * 24 : 0, breath = sin(3.21 * t2) * 0.52;
+  const ax = sit ? -16 : -24 - 4.9 * ext - 5 * air, ay = sit ? -17 : -28 + 8 * crouch - 2 * bob + 3 * ext - pitch * 0.6;
+  const bx = sit ? 12 : 17 + 3.8 * ext + 4 * air, by = sit ? -31 + breath : -28 + 10 * crouch - 1.85 * bob - 2.1 * ext + pitch * 0.61 + breath;
+  const arch = sit ? 1 : cl(0.34 - 0.54 * ext - 0.2 * air + 0.12 * crouch);
+  const shape = (k, d, color = ink2, w = 0.89) => {
+    p(k, d);
+    l(color, w, d);
+  };
+  const segment = (s, a, b) => a + (b - a) * s;
+  S();
+  tr(x, y);
+  scale(dir, 1);
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  function tail(front) {
+    let d;
+    if (front) {
+      d = "M-30 -16C-41 -2 -22 -4 -9 -5Q9 -7 14 " + (-6 - 4 * Math.pow(max(0, sin(2.6 * t2)), 4));
+    } else {
+      let lift = run ? 12 + 7 * sin(stride2 - 0.9) : leap ? 10 - 13 * air * cos(PI * q) : 26 - 23 * crouch;
+      let tip = run ? 9 * sin(stride2 - 2) : 4 * sin(t2 * 2.73) + 3 * sin(t2 * 1.39);
+      let length = run || leap ? 52 - 5 * arch : 45;
+      d = "M" + (ax - 9) + " " + (ay - 5) + " C" + (ax - 35) + " " + (ay - 1) + " " + (ax - 33) + " " + (ay - lift - 7) + " " + (ax - length) + " " + (ay - lift + tip);
+    }
+    l(ink2, 10.8, d);
+    l("#e48538", 9.2, d);
+    S();
+    c.lineCap = "butt";
+    c.setLineDash([3.6, 6]);
+    l(dark2, 9, d);
+    R();
+    S();
+    tr(0, -2.75);
+    l("#ffcb7ba8", 1.39, d);
+    R();
+    S();
+    c.lineCap = "butt";
+    c.setLineDash([1.4, 8.2]);
+    l("#ffb5554d", 8.6, d);
+    R();
+    let pair = d.split(" ").slice(-2).map(Number);
+    e("#ffe2a6", pair[0], pair[1], 4.68, 4.5);
+  }
+  if (!sit) tail(false);
+  function foot2(front, far) {
+    let off = far ? -1 : 1;
+    let X = (front ? 23 : -23) + off * (front ? -5 : 5), Y = far ? -4.6 : -3.4;
+    let lift = 0;
+    if (run) {
+      const u = ((stride2 / (PI * 2) + (front ? 0 : 0.54) + (far ? 0.108 : 0)) % 1 + 1) % 1, h = 0.286;
+      const a = cl((u - h) / (1 - h));
+      let dx = u < h ? 105 * (h * 0.5 - u) : 105 * (h * (ease(a) - 0.5) - (1 - h) * sin(a * PI * 2) / (PI * 2));
+      lift = sin(PI * a);
+      X = (front ? 21 : -25) + dx;
+      Y -= (front ? 12.7 : 12) * lift * (1 + (front ? 0.27 : -0.29) * cos(PI * a));
+    }
+    if (leap) {
+      let reach2 = front ? ramp(0.03, 0.28) * (1 - ramp(0.68, 0.96)) : ramp(0.04, 0.31) * (1 - ramp(0.52, 0.92));
+      let spread = air * (far ? 4 : -3);
+      X += front ? reach2 * 34 + spread : -reach2 * 30 + spread + 15 * ramp(0.48, 0.8) * (1 - ramp(0.84, 1));
+      lift = front ? ramp(0, 0.28) * (1 - ramp(0.57, 0.94)) : ramp(0.16, 0.47) * (1 - ramp(0.76, 1));
+      Y -= lift * (far ? 17 : 14);
+    }
+    if (sit) X = front ? far ? 23 : 12 : -5;
+    return { X, Y, lift };
+  }
+  function leg(front, far) {
+    let { X, Y, lift } = foot2(front, far);
+    let hx3 = front ? bx : ax, hy3 = front ? by : ay;
+    const knee = front ? -1 : 1;
+    let dx = X - hx3, dy = Y - hy3, d = Math.hypot(dx, dy);
+    let fold = Math.sqrt(max(0, 1 - (d / 34) ** 2));
+    let kx = hx3 + dx * 0.44 + knee * fold * (front ? 10 : 14);
+    let ky = hy3 + dy * 0.46 + fold * (front ? -0.4 : 1.8);
+    let ankle = X - (front ? 2.3 + lift * 3 : 5.1 + fold * 3.8), ankleY = Y - (front ? 4.2 : 4.9);
+    if (!front && sit) {
+      kx = -7;
+      ky = -11;
+      ankle = -18;
+      ankleY = -6.3;
+    }
+    const path = "M" + hx3 + " " + hy3 + " L" + kx + " " + ky + " L" + ankle + " " + ankleY + " L" + X + " " + Y;
+    const sock = "M" + segment(0.75, kx, ankle) + " " + segment(0.75, ky, ankleY) + " L" + ankle + " " + ankleY + " L" + X + " " + Y;
+    const base = far ? "#bc5f2c" : "#f29b4a", milk = far ? "#efc293" : white;
+    let paw = "M-4 -2Q-3 -5 1 -4L4 -3Q7 -2 6 1Q5 3 0 3Q-5 3 -5 1Z";
+    l(ink2, 10.1, path);
+    l(base, 8.45, path);
+    l(milk, 8.27, sock);
+    S();
+    tr(X, Y);
+    rot(lift * (front ? 0.41 : -0.38));
+    shape(milk, paw, "#82432b", 0.8);
+    p(milk, "M-7 -5L-2 -5L0 1L-4 1Z");
+    l("#bc845d", 0.59, "M3.6 2.4L3.5 .3M1 2.8L.8 .9");
+    R();
+    if (!far) {
+      S();
+      tr(hx3, hy3);
+      const angle = Math.atan2(hx3 - kx, ky - hy3);
+      rot(angle);
+      let h = Math.max(7, Math.hypot(kx - hx3, ky - hy3));
+      if (front) {
+        shape(ver(-7, h, "#ffa951", "#f19b47", "#ffe4ad"), "M-6 -6Q-9 2 -5 " + h + "Q0 " + (h + 5) + " 4 " + h + "Q8 1 7 -7", "#b75f2c", 0.71);
+        p("#c3692b", "M-6 .8L-.7 3L-6 4ZM-6 6L1 7L-5 9Z");
+      } else {
+        shape(hor(-14, 12, "#dd762f", "#ffb55c", "#fda151"), "M-12 -2C-14 -17 7 -18 11 -5Q14 2 6 " + h + "Q2 " + (h + 4) + " -4 " + h + "L-9 7", "#a75125", 0.75);
+        p("#bc5d27", "M-11 -6Q-3 -8 5 -2Q-4 -5 -11 -2ZM-11 .4Q-3 -2 3 2Q-4 .8 -10 4ZM-8 6Q-3 4 2 7Q-3 6 -6 9Z");
+        l("#ffd888", 0.98, "M-11 -7Q-6 -16 5 -11");
+      }
+      R();
+    }
+  }
+  leg(false, true);
+  leg(true, true);
+  S();
+  tr(ax, ay);
+  rot(Math.atan2(by - ay, bx - ax));
+  scale(Math.hypot(bx - ax, by - ay) / 42, 1);
+  let top = -18 - 10 * arch, belly = 10 + 4 * air - 7 * arch;
+  let body = "M-16 2C-20 -11 -7 -15 1 -16C16 " + top + " 29 " + (top + 3) + " 43 -14Q59 -13 61 0Q58 15 45 14C29 " + belly + " 24 " + belly + " 7 14Q-15 18 -16 2Z";
+  shape(ver(top, 16, "#ffb54f", "#ec8934", "#cc6226"), body);
+  S();
+  c.clip(new Path2D(body));
+  p("#ffb556", "M-15 -26H57V-12L42 -7L39 -11L31 -4L31 -10L21 -5L22 -10L6 0L11 -9L-15 -4Z");
+  for (let i = 0; i < 7; i++) {
+    let u = i * 6.4, vv = -15 - sin(i * 0.5) * (1 + 7 * arch);
+    S();
+    tr(u, vv);
+    p(i % 2 ? dark2 : "#b85b22", "M-1 -4L4 -4Q4 2 " + i * 0.86 + " " + (i % 2 ? 7 : 11) + "Q1 7 -1 -4Z");
+    R();
+  }
+  p("#ffdaad", "M-7 5L2 10Q16 " + (belly - 4) + " 27 " + (belly - 1) + "L26 6L40 9L45 -6L65 -10L63 19H-7Z");
+  l("#ffe097", 1.6, "M-7 -13Q-2 -15 1 -15C16 " + (top + 1) + " 29 " + (top + 4) + " 43 -13");
+  R();
+  R();
+  leg(false, false);
+  leg(true, false);
+  if (sit) tail(true);
+  let hx2 = bx + (sit ? 4 : 15 + 3 * air + 2 * ext), hy2 = by - (sit ? 13.1 : 9 + air * 2) + 0.73 * bob;
+  S();
+  tr(hx2, hy2);
+  p("#ffebb9", "M-13 0L11 4L6 15L4 12L0 20L-1 17L-6 21L-9 4Z");
+  rot((leap ? pitch * 0.023 : run ? 0.066 + 0.037 * sin(stride2) : 0.034 * sin(2 * t2)) + 0.083 * crouch);
+  const twitch = 0.19 * Math.pow(max(0, sin(2.37 * t2)), 18);
+  for (let i of [-1, 1]) {
+    S();
+    tr(i * 11, -7);
+    scale(i, 1);
+    rot(i < 0 ? twitch + air * 0.43 + (run ? 0.34 : 0) : -0.1);
+    shape(i < 0 ? "#f59649" : "#d97139", "M-8 1Q-6 -9 5 -14Q7 -13 4 -1L3 4Z");
+    p("#da8061", "M-4 -4L3 -11L2 0Z");
+    l("#ffe39b", 1, "M-6 -5L4 -13");
+    R();
+  }
+  shape(ver(-15, 11, "#f29641", "#ffbd73", "#ffe1a6"), "M-16 -4Q-13 -16 1 -15Q14 -15 16 -5L18 3L16 4L17 6Q10 14 1 13Q-9 14 -17 7L-15 6L-19 3L-16 2Z");
+  let gaze2 = sit ? 1.3 + 1.2 * sin(0.96 * t2) : 5.2;
+  p("#fff2ce", "M-13 9L-4 5L4 5L" + (gaze2 + 2) + " -4L11 4L17 5Q11 13 2 13Q-9 12 -13 9Z");
+  p(dark2, "M-8 -12L-3 -14L0 -7ZM0 -14L5 -14L4 -6ZM8 -13L12 -11L8 -7ZM-16 -4L-6 -1L-16 -.6ZM-16 1L-7 4L-15 5ZM13 -5L16 -4L14 -2Z");
+  l("#ffe095", 0.97, "M-15 -6Q-7 -17 7 -13");
+  l("#ffc474", 0.62, "M-14 -10L-17 -16M-13 -10L-16 -13M-14 3L-19 -.3");
+  S();
+  tr(gaze2, 0);
+  let blinkNow = 1 - 0.98 * Math.pow(max(0, sin(t2 * 1.87 + 0.5)), 148);
+  for (let i of [-1, 1]) {
+    S();
+    scale(i, 1);
+    let u = i === 1 ? 6.38 : 5.66;
+    if (blinkNow < 0.26) l("#763624", 1.06, "M3 .3Q6 2 9 0");
+    else {
+      e("#462627", u, 0, i === 1 ? 2.12 : 2.62, 2.85 * blinkNow);
+      e("#fffae2", u - 0.66, -0.67 * blinkNow, 0.8, 0.82 * blinkNow);
+    }
+    l("#fff7de", 0.56, "M5 5Q12 2 18 4M5 6Q12 5 19 8M5 7L15 11");
+    R();
+  }
+  shape("#df7262", "M-2 4Q0 3.2 2 4L0 6Z", "#904232", 0.6);
+  l("#723826", 0.72, "M0 6Q0 8 -3 7M0 6Q1 8 3 7");
+  R();
+  R();
+  R();
+}
+;
+spots.push({ id: "cassette", name: "蓝色磁带", x: 341, y: 534, w: 50, h: 34, stop: 423 });
+const orange = (() => {
+  const cat = byId("cat"), floorY = 707;
+  let mode = "bed", age = 0, span = 0, cycle = 0, dir = 1, x = 345, y = 528, end = 1185;
+  let pose = "stand", part = 0, sleep = 0, away = false, excursion = 0, returnSoon = false;
+  function enter(next, duration) {
+    mode = next;
+    age = 0;
+    span = duration;
+  }
+  function align() {
+    cat.x = x;
+    cat.y = y - (away ? 28 : 23);
+    cat.w = away ? 104 : 105;
+    cat.h = away ? 66 : 58;
+    cat.name = !away ? "橘子" : mode === "sit" ? "叫橘子回来" : "橘子";
+    cat.stop = away ? cl(x - 80, 154, 1450) : catStand;
+  }
+  function reset2() {
+    x = 345;
+    y = 528;
+    cycle = 0;
+    dir = 1;
+    part = 0;
+    away = returnSoon = false;
+    excursion = 0;
+    sleep = 5.55;
+    enter("bed", 0);
+    align();
+  }
+  function spot() {
+    const candidates = excursion % 2 === 0 ? [1231, 1350, 1140, 657, 574] : [630, 569, 866, 1162, 1304];
+    return candidates.find((j) => abs(j - deskSeat.x) > 114 && abs(player - j) > 98 && !loose.some((a) => a.place === "地板" && abs(a.x - j) < a.w * 0.5 + 60)) || candidates[0];
+  }
+  function stir() {
+    if (mode !== "bed") return;
+    end = spot();
+    excursion++;
+    returnSoon = false;
+    pet = t;
+    enter("wake", 0.52);
+  }
+  function call() {
+    if (!away) {
+      stir();
+      return;
+    }
+    returnSoon = true;
+    if (mode === "sit") age = max(age, span - 0.19);
+  }
+  function paws(gain) {
+    const ac = Foley.context();
+    if (!ac || muted || ac.state !== "running") return;
+    let a = ac.createOscillator(), v2 = ac.createGain(), when = ac.currentTime;
+    a.frequency.setValueAtTime(138, when);
+    a.frequency.exponentialRampToValueAtTime(56, when + 0.053);
+    v2.gain.setValueAtTime(1e-4, when);
+    v2.gain.linearRampToValueAtTime(gain, when + 8e-3);
+    v2.gain.exponentialRampToValueAtTime(1e-4, when + 0.085);
+    a.connect(v2);
+    v2.connect(Foley.output());
+    a.start(when);
+    a.stop(when + 0.1);
+    a.onended = () => {
+      a.disconnect();
+      v2.disconnect();
+    };
+  }
+  function tick2() {
+    if (phase !== "intro" || viewing || paused) return;
+    if (mode === "bed") {
+      if (target === "cat" || focusObject === "cat" && t - framing < 1 || fixtureHand || moving || pushPlan || chilly() || t < inputLock || reveal) return;
+      sleep -= dt;
+      if (sleep <= 0) stir();
+      return;
+    }
+    if (mode === "wake" && (target === "cat" || t < inputLock)) {
+      sleep = 4.2;
+      enter("bed", 0);
+      return;
+    }
+    if (mode === "sit" && (target === "cassette" || t < inputLock)) return;
+    age += dt;
+    const f = cl(age / span);
+    if (mode === "wake") {
+      if (f >= 1) {
+        away = true;
+        pose = "stand";
+        dir = 1;
+        part = 0.3;
+        enter("gather", 0.33);
+        if (hoverItem === "cat") hoverItem = "";
+      }
+    } else if (mode === "gather") {
+      x = 345 + 22 * ease(f);
+      part = 0.32 + 0.6 * sin(PI * f) - 0.32 * f;
+      if (f >= 1) enter("down", 0.58);
+    } else if (mode === "down" || mode === "up") {
+      const u = mode === "down" ? f : 1 - f;
+      pose = "leap";
+      part = f;
+      x = 367 + 139 * u;
+      y = 528 + (floorY - 528) * u - 4 * 102 * u * (1 - u);
+      if (f >= 1) {
+        paws(mode === "down" ? 0.031 : 0.014);
+        enter(mode === "down" ? "land" : "tuck", mode === "down" ? 0.14 : 0.54);
+      }
+    } else if (mode === "land") {
+      pose = "stand";
+      part = ease(f);
+      x = 506 + 9 * f * f;
+      if (f >= 1) enter("out", (end - 515) / 339);
+    } else if (mode === "out" || mode === "back") {
+      const out2 = mode === "out";
+      const u = out2 ? f : 1 - f;
+      const travel = u < 0.83 ? u / 0.915 : 1 - (1 - u) ** 2 / (0.34 * 0.915);
+      const nx = 515 + (end - 515) * travel;
+      if (out2 && x <= player + 85 && nx > player + 85 && facing === -1 && !target && !moving && !pushPlan && !fixtureHand && walk < 0.05 && abs(goal - player) < 2 && player < 560 && t > inputLock) facing = 1;
+      const old = cycle;
+      cycle += abs(nx - x) * TAU / 105;
+      if (floor(old / PI) !== floor(cycle / PI)) paws(55e-4);
+      x = nx;
+      pose = "run";
+      part = 1;
+      y = floorY;
+      if (f >= 1) enter(out2 ? "settle" : "spring", out2 ? 0.26 : 0.21);
+    } else if (mode === "settle") {
+      pose = "stand";
+      part = 1 - 0.29 * ease(f);
+      if (f >= 1) enter("sit", returnSoon ? 0.35 : 6.4);
+    } else if (mode === "sit") {
+      pose = "sit";
+      if (f >= 1 || abs(x - deskSeat.x) < 65 || loose.some((a) => a.place === "地板" && abs(a.x - x) < 63)) enter("turn", 0.43);
+    } else if (mode === "turn") {
+      pose = "stand";
+      part = 0.52 + 0.48 * ease(f);
+      if (f > 0.4) dir = -1;
+      if (f >= 1) enter("back", (end - 515) / 339);
+    } else if (mode === "spring") {
+      pose = "stand";
+      part = 1 - ease(f);
+      x = 515 - 9 * ease(f);
+      if (f >= 1) enter("up", 0.63);
+    } else if (mode === "tuck") {
+      pose = "stand";
+      part = 0.44 * sin(PI * f);
+      x = 367 - 22 * ease(f);
+      if (f >= 1) {
+        enter("bed", 0);
+        away = returnSoon = false;
+        pet = -1;
+        sleep = 27 + 9 * sin(excursion * 4.2);
+      }
+    }
+    align();
+  }
+  function paint() {
+    if (!away) return;
+    S();
+    const h = floorY - y, near = cl(1 - h / 194);
+    if (near > 0.01) {
+      c.globalAlpha = near * 0.67;
+      e("#351e2179", x - 4, floorY - 2, 51 - 19 * near, 4.2);
+      e("#38181452", x - 18, floorY - 1, 58 - 16 * near, 6.3);
+    }
+    R();
+    drawTabby(x, y, dir, cycle, pose, part, t);
+  }
+  reset2();
+  return {
+    reset: reset2,
+    tick: tick2,
+    paint,
+    call,
+    get away() {
+      return away;
+    },
+    get mode() {
+      return mode;
+    },
+    get x() {
+      return x;
+    },
+    get y() {
+      return y;
+    },
+    hit(u, v2) {
+      return away && abs(u - cat.x) < cat.w * 0.51 && abs(v2 - cat.y) < cat.h * 0.5;
+    }
+  };
+})();
 let room = true, phase = "title", noteAge = -1, notice = false, startTime = 0, spray = [], waterQ = 1, footBus = null;
 let muted = false, running = false, keys = /* @__PURE__ */ new Set(), touching = false, dt = 0, prev = performance.now(), since = 0, at = 0, lastClick = -10, holdMode = false, reveal = false, read = false;
 let Q = [], saying = false, wordEnd = 0, wordT = 0, lookX = 0, tilt = 1, faceUp = 0, soften = 0, wet = 1, drag = null, carrying = false, handled = false, kept = false, completion = -1, waitAt = -1, secondChance = false, gesture = 0, prevBlink = 0, nextBlink = 3.1, foot = 0;
@@ -6500,6 +7018,10 @@ function endCall() {
 function reset(home = false) {
   roomSound.open(false);
   coldReset();
+  fineGirl.level = 0;
+  fineGirl.follow = 0;
+  fineGirl.eyes = 0;
+  fineGirl.settle = 0;
   fineGirl.lead = 1;
   fineGirl.inertia = 0;
   fineGirl.pitch = 0;
@@ -6560,6 +7082,7 @@ function reset(home = false) {
   noteAge = -1;
   dirty();
   restartObjects(home);
+  orange.reset();
   camera.x = home ? 126 : -137;
   camera.y = 66;
   camera.z = 1.23;
@@ -6698,6 +7221,10 @@ out.addEventListener("pointerdown", (e2) => {
   if (room) {
     if (phase !== "intro" || moving || fixtureHand || e2.button !== 0) return;
     let [x2, y2] = local(e2), a = nearestLoose(x2, y2);
+    if (orange.hit(x2, y2)) {
+      goItem("cat");
+      return;
+    }
     if ((a == null ? void 0 : a.place) !== "地板" && coldHit(x2, y2) && !chairHere(x2, y2)) clickRoom(x2, y2);
     else if (a) takeStart(e2, a, x2, y2);
     else if (["chair", "lamp"].includes(itemAt(x2, y2))) fixtureStart(e2, itemAt(x2, y2));
@@ -6939,6 +7466,7 @@ function tick() {
   run.forEach((q) => q[1]());
   if (phase === "title" || phase === "end" || phase === "coda") return;
   if (room) {
+    orange.tick();
     coldTick();
     furnitureTick();
     travelTick();
@@ -7006,13 +7534,6 @@ function tick() {
   if (!hello) $("sub").style.opacity = 0;
   $("shade").classList.toggle("on", hello || taskHint !== "");
 }
-let grain = canvas(174, 174), gc = grain.getContext("2d"), image = gc.createImageData(174, 174);
-for (let i = 0; i < image.data.length; i += 4) {
-  let f = rand() * 255;
-  image.data.set([f, f, f, 255], i);
-}
-gc.putImageData(image, 0, 0);
-$("grain").style.background = "url(" + grain.toDataURL() + ")";
 let ready = false;
 (function() {
   const start = $("begin"), cover = $("cover"), pane = $("introLoad");
@@ -7020,6 +7541,9 @@ let ready = false;
   const first2 = $("bg-front");
   const images = Array.from(document.querySelectorAll("body>img"));
   const originalLabel = start.innerHTML;
+  window.addEventListener("resize", () => {
+    if (preview && !ready && !failed) render();
+  });
   const sources = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Map(), loaded = /* @__PURE__ */ new Set();
   let preview = false, failed = false, generation = 0;
   const delay = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -7180,7 +7704,7 @@ if (location.protocol === "https:") {
   const share = $("share"), label = share.querySelector("span");
   share.hidden = false;
   share.onclick = async () => {
-    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212g";
+    const url = (location.hostname === "wangtingzheng.github.io" ? new URL("play.html", location.href).href : location.origin + location.pathname) + "?v=20261212h";
     if (navigator.share) try {
       await navigator.share({ title: "改天 · 过江线", url });
       return;
