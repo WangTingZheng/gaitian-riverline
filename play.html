@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#141415"><meta name="description" content="林夏家的一个夏日午后。翻翻抽屉，拆一支冰棍，等一趟过江的列车。"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect rx='8' width='40' height='40' fill='%23f7e8bc'/%3E%3Cpath fill='%23246276' d='M4 20Q14 8 27 17L35 12V28L27 23Q14 32 4 20Z'/%3E%3Ccircle cx='11' cy='19' r='2' fill='%23fef0c9'/%3E%3C/svg%3E"><title>改天　⁄　过江线</title>
-<link rel="preload" href="./game.js?v=20261212w9" as="script"><style>
+<link rel="preload" href="./game.js?v=20261212f1" as="script"><style>
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{background:#100f11;color:#fff6df;height:100vh;height:100dvh;display:grid;place-content:center;overflow:hidden;font-family:"PingFang SC","Hiragino Sans GB","Microsoft Yahei",sans-serif}
 main{position:relative;width:min(100vw,200vh);height:min(50vw,100vh);width:min(100vw,200dvh);height:min(50vw,100dvh);aspect-ratio:2;isolation:isolate;touch-action:none;container-type:size;overflow:hidden}
@@ -265,6 +265,39 @@ main #pause section div{margin-top:1.4cqw}
  #pause .mixStrip input,#game #pause .mixStrip button{height:min(32px,7cqw)}
 }
 
+#game #foldDoor,#game #foldPin{z-index:3;pointer-events:auto;touch-action:manipulation;transform:translate(-50%,-50%);animation:show .47s both}
+#game #foldDoor{font:600 max(13px,1.43cqw)/1.2 var(--song);color:#fff2d0;text-shadow:0 2px 4px #26190a,0 0 .72em #362610;letter-spacing:.14em;display:flex;gap:.38em;align-items:center;white-space:nowrap;padding:.4em .6em;min-height:36px}
+#foldDoor svg{width:1.85em;filter:drop-shadow(0 .15em .18em #452416);animation:foldNote 5s ease-in-out infinite}
+@keyframes foldNote{0%,72%,100%{transform:rotate(0)}78%{transform:translateY(-7%) rotate(10deg)}84%{transform:rotate(-9deg)}90%{transform:rotate(4deg)}}
+#game #foldPin{transform:translate(-50%,-50%) rotate(7deg);padding:.23cqw .23cqw .48cqw;background:#faeaca;box-shadow:0 3px 7px #2e1509a8}
+#foldPin img{display:block;width:100%}
+#foldPin:after{content:"";position:absolute;left:39%;width:28%;height:18%;top:-9%;background:#e8cc96c9}
+#game.whaleAway #foldPin,#game.whaleAway #foldDoor{display:none}
+#game #crossing,#game #foldAlbum{inset:0;pointer-events:auto;touch-action:none;z-index:65;color:#fff5df;isolation:isolate}
+#exposure{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#exposure:active{cursor:grabbing}
+#crossing svg{width:max(20px,1.72cqw);height:auto;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.9}
+#crossing button,#crossing a,#foldAlbum footer>*{min-height:38px;cursor:pointer;text-decoration:none;letter-spacing:.1em;color:inherit;font:500 max(13px,1.32cqw)/1.45 "PingFang SC","Microsoft YaHei",sans-serif;text-shadow:0 1px .22em #21170e;display:inline-flex;gap:.58em;align-items:center;justify-content:center;padding:.34em .6em;transition:color .18s}
+#crossing button:hover,#crossing a:hover,#foldAlbum footer>*:hover{color:#ffda85}
+#foldClose{position:absolute;top:3%;left:2.2%;filter:drop-shadow(0 2px 4px #17202b)}
+#filmWait{position:absolute;inset:0;display:grid;place-items:center;background:#151a1ed6;pointer-events:none;font:500 max(15px,1.5cqw)/1.5 var(--song);letter-spacing:.22em}
+#filmWait.retry{pointer-events:auto;cursor:pointer}
+#crossing #foldClose{z-index:3}
+#foldControls{position:absolute;inset:0;pointer-events:none}
+#crossing #foldCamera{position:absolute;bottom:4.3%;right:4.3%;pointer-events:auto;flex-direction:column;font-size:max(12px,1cqw);gap:.35em;letter-spacing:.15em}
+#foldCamera svg{width:max(44px,5cqw);padding:max(7px,.91cqw);background:#1518217a;border:1.5px solid #fff4dccc;outline:1px solid #fff8e49c;outline-offset:3px;border-radius:50%;transition:background .25s,color .25s}
+#foldCamera.live svg{color:#4a311f;background:#ffe4a8;box-shadow:0 0 2.2cqw #ffbc4bba}
+#foldEnding,#foldAlbum footer{display:flex;justify-content:center;align-items:center;gap:3.7cqw;position:absolute;bottom:5%;left:0;right:0;pointer-events:auto}
+#foldEnding>*{border-bottom:1px solid #ffdc9b96}
+#foldEnding #foldKeep{font-weight:650;color:#ffdb99}
+#foldRead{position:absolute;clip-path:inset(50%);width:1px;height:1px;top:0}
+#game #foldAlbum{background:#15181ddd;display:grid;place-items:center}
+#foldAlbum img{width:61%;border:.93cqw solid #faedd3;border-bottom-width:2.6cqw;transform:translateY(-6%) rotate(-2deg);box-shadow:1cqw 1cqw 3cqw #01070a77}
+#artifact .ppThread #chenView{display:block;margin:.35em 0 .4em;width:79%;padding:.28em;background:#fff4df;border-radius:.28em;text-align:left;color:#553f30;line-height:1.55;box-shadow:0 .09em .3em #4533252b}
+#chenView img{width:100%;display:block;aspect-ratio:2;object-fit:cover}
+#chenView span{display:block;padding:.22em .16em 0;font-size:.87em}
+#game #crossing [hidden],#game #foldDoor[hidden],#game #foldPin[hidden],#game #foldAlbum[hidden],#game #crossing[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#foldDoor svg{animation:none}}
 #game #tide{position:absolute;inset:0;pointer-events:auto;z-index:65;touch-action:none;color:#fff7e0;outline:none;isolation:isolate}
 #tide #scene{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity .27s}
 #scene:active{cursor:grabbing}
@@ -400,6 +433,19 @@ main #pause section div{margin-top:1.4cqw}
 <div id="seaProof" hidden><figure><img alt="鲸过，林夏的照片"><figcaption>鲸过　 <span>过江线　·　八月</span></figcaption></figure>
 <div><button id="discard">重拍</button><a id="download" download="过江线-鲸过.jpg">保存照片</a><button id="keep">带回房间</button></div></div>
 </section>
+<button id="foldDoor" hidden aria-label="错车，陈屿发来一张照片"><svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><g transform="rotate(-11 22 20)"><rect x="4" y="6" width="31" height="25" rx="1" fill="#ffd086"/></g><g transform="rotate(7 24 20)"><rect x="11" y="10" width="32" height="26" rx="1" fill="#fff8dc"/><path fill="#54788a" d="M14 13H40V30H14Z"/><circle fill="#ffd683" cx="32" cy="18" r="3.3"/><path d="M14 28L21 21L32 28L37 24L40 26V30H14Z" fill="#f8e6bf"/></g></svg>错车</button>
+<button id="foldPin" hidden aria-label="查看留在照片墙上的错车合影"><img alt=""></button>
+<section id="foldAlbum" hidden><img alt="两岸列车交会的底片"><footer><a download="错车·合影.jpg">保存照片</a><button>回房间</button></footer></section>
+<section id="crossing" hidden aria-label="错车，来自南岸的照片">
+ <canvas id="exposure" width="1600" height="800" aria-label="把照片拖到书桌的窗户上，拉动照片边缘对齐列车的车窗，合影时按快门。"></canvas>
+ <button id="foldClose" aria-label="回房间"><svg viewBox="0 0 28 28"><path d="M12 5L3 14L12 23M4 14H25"/></svg>回房间</button>
+ <div id="filmWait">正在冲洗照片</div>
+ <div id="foldControls" hidden>
+ <button id="foldCamera" hidden aria-label="按下快门 C"><svg viewBox="0 0 40 40"><path d="M5 12H12L15 7H25L28 12H35Q37 12 37 15V31Q37 33 35 33H5Q3 33 3 31V15Q3 12 5 12Z"/><circle cx="20" cy="22" r="7"/><path d="M31 16h1"/></svg><span>快门</span></button>
+ <div id="foldEnding" hidden><button id="foldAgain">再试一次</button><a id="foldSave" download="错车·合影.jpg">保存照片</a><button id="foldKeep">带回房间</button></div>
+ </div>
+ <span id="foldRead" role="status"></span>
+</section>
 </main><p id="rotate">横过来玩，能看清更多细节。</p>
 <script>;(function (w, d) {
   'use strict';
@@ -485,4 +531,4 @@ main #pause section div{margin-top:1.4cqw}
 })(window, document);
 </script>
 <img hidden id="bg-front" fetchpriority="high" src="front.webp" alt=""><img hidden id="bg-empty"  src="empty.webp" alt=""><img hidden id="bg-clear"  src="clear.webp" alt=""><img hidden id="bg-sprites"  src="sprites.webp" alt=""><img hidden id="bg-actress"  src="actress.webp" alt=""><img hidden id="bg-kitchen" fetchpriority="low" data-detail="kitchen.webp" alt=""><img hidden id="bg-river" fetchpriority="low" data-detail="river.webp" alt=""><img hidden id="bg-cards" fetchpriority="low" data-detail="cards.webp" alt=""><img hidden id="bg-life" fetchpriority="low" data-detail="life.webp" alt=""><img hidden id="bg-people" fetchpriority="low" data-detail="people.webp" alt=""><img hidden id="bg-pantry" fetchpriority="low" data-detail="pantry.webp" alt="">
-<script src="./game.js?v=20261212w9"></script></body></html>
+<script src="./game.js?v=20261212f1"></script></body></html>
